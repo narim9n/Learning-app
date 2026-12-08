@@ -37,6 +37,8 @@ const missing=[...html.matchAll(/https:\/\/cdn\.jsdelivr\.net\/([^"'\s)]+)/g)].m
 if(missing.length){console.error("Nicht in FILES eingetragen:",missing);process.exit(1)}
 // "./" ist Pflicht: relative Pfade ohne ./ sind in der Importmap ungültig
 html=html.replaceAll(CDN,"./vendor/");
+// Desktop: Neutralino-Client laden (für Vollbild); die Datei legt "neu update" nach desktop/app/ ab
+html=html.replace("</head>",'<script src="neutralino.js"></script></head>');
 writeFileSync(join(app,"index.html"),html);
 for(const f of ["himmel.js","mond.js","flugzeuge3d.js","flughafen3d.js","icon.png"])copyFileSync(join(root,f),join(app,f));
 for(const f of readdirSync(join(root,"models")))copyFileSync(join(root,"models",f),join(app,"models",f));
