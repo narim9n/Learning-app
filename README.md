@@ -6,7 +6,7 @@
 
 ![Lernflug](docs/screenshot.png)
 
-> The app's interface is in German.
+> Available in **English and German**: the app picks your device language, and you can switch with the 🌐 button at the bottom of the panel (or open it with `?lang=en` / `?lang=de`).
 
 ## Features
 
@@ -22,6 +22,8 @@
 - **Real timeline:** the five phases follow Apollo 11, with **102 h 45 min** in total from liftoff to the landing of the lunar module "Eagle".
 - **In stages:** the mission clock only runs while you study. You can pause at any time, and your progress is saved.
 - **Animations:** launch sequence, a 3D flight from Earth to the Moon with stage separations, and the Moon landing.
+
+![Moon mission](docs/moon-mission.png)
 
 **Space in real time 🌌**
 - **Sky:** the background shows the real night sky, with constellations and the Milky Way.
