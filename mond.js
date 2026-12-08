@@ -149,7 +149,7 @@ function init(){
   let resumed=false;
   if(M.run){const from=M.get,end=Math.max(M.run,Math.min(M.seen||M.run,Date.now()));M.get=Math.min(TOTAL,M.get+(end-M.run)/1000);M.run=null;save();credit(from,M.get);resumed=true}
   ui();
-  if(resumed)$("mNext").textContent="Mission wurde pausiert, weil die App geschlossen war. Tippe auf Weiter.";
+  if(resumed)setTimeout(()=>window.LF_toast&&window.LF_toast("🚀 Deine Mondmission wurde pausiert, weil die App geschlossen war. Weiter im Reiter „Mondmission“."),1200);
   addEventListener("pagehide",()=>{if(M.run){M.seen=Date.now();save()}});
 }
 // Zustand für die 3D-Ansicht

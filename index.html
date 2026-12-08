@@ -206,7 +206,7 @@ try{stored=parseFloat(localStorage.getItem("lf_min"))||0;flights=parseInt(localS
 let kudos=0;try{kudos=parseInt(localStorage.getItem("lf_k"))||0}catch(e){}
 const rank=k=>k>=1500?"Fluglegende":k>=600?"Flugkapitän":k>=200?"Kapitän":k>=60?"Co-Pilot":"Passagier";
 const kudosFor=m=>Math.max(1,Math.round(m/10));
-const stats=()=>{$("stats").textContent="Gelernt: "+fmt(stored)+" · "+flights+" Flüge · ⭐ "+kudos+" Kudos · "+rank(kudos)};stats();
+const stats=()=>{$("stats").textContent="Gelernt: "+fmt(stored)+" · "+flights+(flights===1?" Flug":" Flüge")+" · ⭐ "+kudos+" Kudos · "+rank(kudos)};stats();
 
 function resize(){
   // ab 740px Breite (iPad, PC): Globus links neben dem Panel (Breite wie im CSS: 36vw, 320–420px); Handy: Globus über dem Panel
@@ -586,7 +586,7 @@ function moonFrame(chase){
     cp=p.clone().addScaledVector(hr,o.x).addScaledVector(up,o.y).addScaledVector(h,o.z);look=p.clone().addScaledVector(fw,RL*.5);cu=up}
   else{const tgt=B.m.clone().multiplyScalar(MD*.5),w2=new THREE.Vector3().crossVectors(B.n,B.m),pp=.65+orb.pitch,yy=orb.yaw;
     const dir=B.n.clone().multiplyScalar(Math.cos(pp)).addScaledVector(w2,Math.sin(pp)*Math.cos(yy)).addScaledVector(B.m,Math.sin(pp)*Math.sin(yy)).normalize();
-    cp=tgt.clone().addScaledVector(dir,22*orb.zoom);look=tgt;cu=B.n.clone().negate()}
+    cp=tgt.clone().addScaledVector(dir,27*orb.zoom);look=tgt;cu=B.n.clone().negate()}
   return {cp,look,cu}}
 // Erdtextur: Satellitenbild (oder ersatzweise Vektorkarte) + Ländergrenzen; wird neu gebaut, wenn Bild oder detailliertere Karte ankommt
 let texKey="";
