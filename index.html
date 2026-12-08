@@ -22,9 +22,9 @@ h1{font-size:20px;margin:4px 0 0;letter-spacing:3px;font-weight:600;text-transfo
 /* 3D-Weltall und Start-/Landeszenen füllen den ganzen Bildschirm, damit nichts als Kasten auf dem Hintergrund liegt */
 #stage{position:relative;touch-action:none}#sc{position:fixed;left:0;top:0;width:100vw;height:100vh;display:none;transition:opacity .6s;cursor:pointer;z-index:30}
 #c3{position:fixed;left:0;top:0;width:100vw;height:100vh;display:none;z-index:-1;pointer-events:none;transition:opacity .45s}
-.camrow{display:flex;justify-content:center;align-items:center;gap:8px;margin:0 0 10px}
-.camrow button{flex:none;padding:10px 22px}#camN{width:46px;padding:10px 0;font-size:18px;line-height:1}
-.camrow:before{content:"";width:46px;flex:none}
+/* kleiner Kamera-Knopf oben am Globus, nur während Flug oder Mission sichtbar */
+#camBtn{position:absolute;top:14px;left:50%;transform:translateX(-50%);z-index:5;flex:none;padding:7px 14px;font-size:13px;border-radius:999px;background:rgba(8,12,26,.55);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.18);white-space:nowrap}
+#camBtn:active{transform:translateX(-50%) scale(.95)}
 #info{z-index:5;position:absolute;left:6px;right:6px;bottom:10px;background:rgba(8,12,26,.92);border:1px solid rgba(255,255,255,.15);border-radius:14px;padding:10px 12px;font-size:13px;display:none;line-height:1.5}
 #info button{padding:8px;margin-top:6px;font-size:13px;width:100%;text-align:left}
 button.on{background:rgba(255,122,77,.25);border-color:#ff7a4d}
@@ -80,10 +80,9 @@ select option{color:#000}
 <canvas id="skybg"></canvas><div id="toast"></div>
 <h1>✈ Lernflug</h1>
 <div class="main">
-<div id="stage"><canvas id="c"></canvas><canvas id="c3"></canvas><div id="info"></div><canvas id="sc"></canvas></div>
+<div id="stage"><canvas id="c"></canvas><canvas id="c3"></canvas><div id="info"></div><button id="camBtn" hidden></button><canvas id="sc"></canvas></div>
 <div class="panel">
   <div class="tabs"><button id="tabF" class="on" data-en="✈ Flights">✈ Lernflug</button><button id="tabM" data-en="🚀 Moon mission">🚀 Mondmission</button></div>
-  <div class="camrow"><button id="cam" class="on" data-en="🌍 Globe">🌍 Globus</button><button id="camN" title="Ansicht wechseln" data-en-title="Switch view">›</button></div>
   <div id="moonUI" hidden>
     <div class="ac"><canvas id="rv" width="240" height="128"></canvas><div><b style="font-size:15px">Saturn V · Apollo 11</b><small data-en="110.6 m tall · 2,950 t at liftoff · launched 16 July 1969, 13:32 UTC from LC-39A">110,6 m hoch · 2.950 t beim Start · Start am 16.07.1969 um 13:32 UTC von LC-39A</small></div></div>
     <div class="route" id="mPhase"></div>
@@ -414,7 +413,7 @@ function scene(kind){return new Promise(res=>{
 })}
 
 function begin(){
-  state="flying";startAt=Date.now();endAt=startAt+total*60000;progress=0;
+  state="flying";startAt=Date.now();endAt=startAt+total*60000;progress=0;camBtn();
   $("go").textContent=tr("Abbrechen","Cancel");$("go").disabled=false;$("sub").textContent=tr("Etappe ","Leg ")+(trip.leg+1)+"/"+(trip.path.length-1)+tr(" · bleib fokussiert ✈"," · stay focused ✈");
   iv2=setInterval(()=>{
     progress=Math.min(1,(Date.now()-startAt)/(endAt-startAt));
@@ -423,7 +422,7 @@ function begin(){
   },250);
 }
 function landed(){
-  state="landed";landedAt=performance.now();stored+=total;flights++;const k=kudosFor(total);kudos+=k;lock(false);
+  state="landed";landedAt=performance.now();stored+=total;flights++;const k=kudosFor(total);kudos+=k;lock(false);camBtn();
   try{localStorage.setItem("lf_min",stored);localStorage.setItem("lf_n",flights);localStorage.setItem("lf_k",kudos)}catch(e){}
   stats();$("time").classList.add("pop");setTimeout(()=>$("time").classList.remove("pop"),600);$("rnd").disabled=false;
   if(trip&&trip.leg<trip.path.length-2){
@@ -437,7 +436,7 @@ function takeoff(){
   state="takeoff";lock(true);$("rnd").disabled=true;$("go").disabled=true;$("sub").textContent=tr("Startfreigabe erteilt …","Cleared for takeoff …");
   turnTo(LF()[3],LF()[2],1500);scene("take").then(begin)}
 $("go").onclick=()=>{
-  if(state==="flying"){clearInterval(iv2);state="ready";progress=0;lock(false);$("go").textContent=tr("Abflug","Take off");$("rnd").disabled=false;$("time").textContent=fmt(total);$("bar").style.width="0";$("sub").textContent=tr("Flug abgebrochen.","Flight cancelled.");return}
+  if(state==="flying"){clearInterval(iv2);state="ready";progress=0;lock(false);camBtn();$("go").textContent=tr("Abflug","Take off");$("rnd").disabled=false;$("time").textContent=fmt(total);$("bar").style.width="0";$("sub").textContent=tr("Flug abgebrochen.","Flight cancelled.");return}
   if(state==="refuel"){clearInterval(iv3);trip.leg++;dest=A[trip.path[trip.leg+1]];total=mins(LF(),dest);progress=0;$("bar").style.width="0";$("time").textContent=fmt(total);takeoff();return}
   if(state==="ready")takeoff()};
 
@@ -465,16 +464,21 @@ function pickGeo(gp){
 }
 function goTo(i){$("info").style.display="none";if(!busy())ready(A[i])}
 
-// Reiter: Lernflug oder Mondmission; je Reiter zwei Kameraansichten
+// Reiter: Lernflug oder Mondmission; Grundansicht je Reiter, Verfolger-Kamera nur während Flug/Mission
 let tab="flight";
-const CAMS={flight:[["globe",tr("🌍 Globus","🌍 Globe")],["chase",tr("🎮 Verfolger","🎮 Chase")]],moon:[["moon",tr("🌍🌙 Erde & Mond","🌍🌙 Earth & Moon")],["moonchase",tr("🚀 Verfolger","🚀 Chase")]]};
+const BASE={flight:"globe",moon:"moon"},CHASE={flight:"chase",moon:"moonchase"};
 function setCam(m){
   if(m!=="globe"&&!F3.ready){$(tab==="moon"?"mNext":"sub").textContent=tr("3D-Ansicht nicht verfügbar (three.js nicht geladen – Internet?).","3D view not available (three.js did not load – internet?).");return}
-  F3.mode=m;$("cam").textContent=(CAMS[tab].find(c=>c[0]===m)||CAMS[tab][0])[1];
+  F3.mode=m;camBtn();
   // 2D-Globus weich aus-/einblenden; in 3D nimmt die Bühne die Gesten für die 3D-Kamera an
   cv.style.opacity=m==="globe"?1:0;cv.style.pointerEvents=m==="globe"?"auto":"none"}
-// Knopf zeigt die aktuelle Ansicht, der Pfeil daneben wechselt zur anderen
-$("cam").onclick=$("camN").onclick=()=>{const c=CAMS[tab];setCam(F3.mode===c[0][0]?c[1][0]:c[0][0])};
+// Kamera-Knopf: nur sichtbar, solange ein Flug läuft oder die Mondmission läuft; danach automatisch zurück zur Grundansicht
+const camLive=()=>tab==="flight"?(state==="flying"||state==="landing"):(!!window.MOON&&MOON.running());
+function camBtn(){const b=$("camBtn"),live=camLive(),inChase=F3.mode===CHASE[tab];
+  if(!live&&inChase){F3.mode=BASE[tab];cv.style.opacity=BASE[tab]==="globe"?1:0;cv.style.pointerEvents=BASE[tab]==="globe"?"auto":"none"}
+  b.hidden=!live||!F3.ready;
+  b.textContent=F3.mode===CHASE[tab]?(tab==="flight"?tr("🌍 Zurück zum Globus","🌍 Back to globe"):tr("🌍🌙 Zurück zur Übersicht","🌍🌙 Back to overview")):tr("🎥 Verfolger-Kamera","🎥 Chase camera")}
+$("camBtn").onclick=()=>setCam(F3.mode===CHASE[tab]?BASE[tab]:CHASE[tab]);
 function toast(msg){const t=$("toast");t.textContent=msg;t.classList.add("on");clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove("on"),4200)}
 function setTab(t){
   if(t===tab)return;
@@ -482,11 +486,11 @@ function setTab(t){
   if(t==="flight"&&MOON.running()){toast(tr("Pausiere erst die Mondmission 🚀","Pause the Moon mission first 🚀"));return}
   tab=t;$("tabF").classList.toggle("on",t==="flight");$("tabM").classList.toggle("on",t==="moon");
   $("flightUI").hidden=t!=="flight";$("moonUI").hidden=t!=="moon";$("info").style.display="none";
-  setCam(t==="moon"?"moon":"globe");if(t==="moon"&&F3.mode!=="moon")F3.mode="globe";MOON.ui()}
+  setCam(BASE[t]);if(t==="moon"&&F3.mode!=="moon")F3.mode="globe";MOON.ui();camBtn()}
 $("tabF").onclick=()=>setTab("flight");$("tabM").onclick=()=>setTab("moon");
 // Schnittstellen für die Mondmission
 window.LF_credit=(min,k)=>{stored+=min;kudos+=k;try{localStorage.setItem("lf_min",stored);localStorage.setItem("lf_k",kudos)}catch(e){}stats()};
-window.LF_lock=b=>{$("tabF").disabled=$("tabM").disabled=b};
+window.LF_lock=b=>{$("tabF").disabled=$("tabM").disabled=b;camBtn()};
 window.LF_toast=toast;
 MOON.init();
 // Sprache umschalten: Wahl merken und neu laden
