@@ -77,7 +77,30 @@ select option{color:#000}
 .ac{display:flex;gap:12px;align-items:center;margin-top:16px;background:var(--deep);border:1px solid var(--line);border-radius:16px;padding:8px}
 .ac canvas{flex:none;width:96px;height:52px}
 .ac div{flex:1;min-width:0}
-.ac select{border-radius:8px}
+.ac select,.ac .dd{border-radius:8px}
+/* Eigene Auswahllisten statt der System-Liste: gleiche Schrift, Flächen und Codes wie der Rest der App */
+.ddw{position:relative;min-width:0;width:100%}
+.dd{width:100%;justify-content:space-between;text-align:left;font-weight:400;padding:0 12px 0 16px}
+.dd .v{flex:1;min-width:0;display:flex;align-items:center;gap:8px;overflow:hidden;white-space:nowrap}
+.dd .v .t{overflow:hidden;text-overflow:ellipsis}
+.dd .m,.ddl .m{margin-left:auto;font:400 12px/16px var(--mono);color:var(--t3);white-space:nowrap}
+.dd svg.i{color:var(--t3)}
+.sel .ddw{margin-top:4px}
+.ddl{position:absolute;left:0;right:0;z-index:20;background:var(--card);border:1px solid var(--line2);border-radius:12px;padding:4px;box-shadow:0 16px 40px rgba(0,0,0,.45);opacity:0;transform:translateY(-4px);transition:opacity .16s var(--ease),transform .16s var(--ease);pointer-events:none}
+.ddl.on{opacity:1;transform:none;pointer-events:auto}
+.ddl.up{transform:translateY(4px)}.ddl.up.on{transform:none}
+.ddl input{width:100%;height:36px;margin:0 0 4px;padding:0 12px;font:400 16px/20px var(--sans);color:var(--t1);background:var(--raised);border:1px solid var(--line);border-radius:8px;outline:none}
+.ddl input:focus{border-color:var(--line2)}
+.ddl ul{list-style:none;margin:0;padding:0;max-height:300px;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#2c313d transparent}
+.ddl ul::-webkit-scrollbar{width:8px}.ddl ul::-webkit-scrollbar-thumb{background:#2c313d;border-radius:4px}.ddl ul::-webkit-scrollbar-track{background:transparent}
+.ddl li .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ddl li{display:flex;align-items:center;gap:8px;min-height:36px;padding:6px 10px;border-radius:8px;color:var(--t1);cursor:pointer;font-size:14px}
+.ddl li.act{background:var(--raised)}
+.ddl li.sel{color:var(--acc)}
+.ddl li.off{color:var(--t3);cursor:default;opacity:.6}
+.ddl li .c{flex:none}
+.ddl .sep{height:1px;background:var(--line);margin:4px 6px}
+.ddl .empty{padding:12px;color:var(--t3);font-size:13px}
 .ac b{display:block;font-weight:500;font-size:14px;line-height:20px}
 .ac small{display:block;color:var(--t3);font-size:12px;line-height:16px;margin-top:4px}
 .sel{display:flex;gap:8px;margin-top:8px}
@@ -437,7 +460,7 @@ function ready(c){
   $("sub").textContent=ac.n+" · "+(p.length>2?tr("Etappe 1/","Leg 1/")+(p.length-1)+" ("+(p.length-2)+tr("× Tanken) · gesamt ","× refuel) · total ")+fmt(tripMin(p)):tr("Direktflug","Nonstop"))+" · "+kudosTrip(p)+tr(" Kudos"," kudos");
 }
 destSel.onchange=()=>{if(busy()||!destSel.value)return;ready(A[destSel.value])};
-function updDest(){const s=+fromSel.value,pl=plan(s);[...destSel.options].forEach(o=>{if(o.value==="")return;const i=+o.value,p=i===s?null:pth(pl,i);o.disabled=!p||km(A[s],A[i])<80;o.textContent=A[i][0]+" · "+A[i][1]+(o.disabled?"":" – "+fmt(tripMin(p))+(p.length>2?" · "+(p.length-2)+tr("× Tanken","× refuel"):""))})}
+function updDest(){const s=+fromSel.value,pl=plan(s);[...destSel.options].forEach(o=>{if(o.value==="")return;const i=+o.value,p=i===s?null:pth(pl,i);o.disabled=!p||km(A[s],A[i])<80;o.dataset.min=o.disabled?"":tripMin(p);o.dataset.stops=o.disabled?"":p.length-2;o.textContent=A[i][0]+" · "+A[i][1]+(o.disabled?"":" – "+fmt(tripMin(p))+(p.length>2?" · "+(p.length-2)+tr("× Tanken","× refuel"):""))});window.DD&&DD.refresh()}
 
 const lock=b=>{fromSel.disabled=acSel.disabled=destSel.disabled=$("max").disabled=$("loc").disabled=b};
 
@@ -582,6 +605,61 @@ MOON.init();updResume();
 setIco($("lang"),"globe",tr("English","Deutsch"));
 $("lang").onclick=()=>{if(busy()||MOON.running()){toast(tr("Erst Flug beenden oder Mission pausieren","Finish your flight or pause the mission first"));return}
   try{localStorage.setItem("lf_lang",LANG==="en"?"de":"en")}catch(e){}location.href=location.pathname};
+// ---------- Eigene Auswahllisten ----------
+// Das versteckte <select> bleibt die Datenquelle (Wert, onchange, disabled); darüber liegt eine Liste im App-Design.
+window.DD=(()=>{const all=[],chev='<svg class="i" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>',check='<svg class="i" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>';
+  const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]);
+  function make(sel,o){const w=document.createElement("div");w.className="ddw";sel.after(w);sel.hidden=true;
+    const btn=document.createElement("button");btn.type="button";btn.className="dd";btn.setAttribute("aria-haspopup","listbox");w.append(btn);
+    const box=document.createElement("div");box.className="ddl";box.setAttribute("role","listbox");w.append(box);
+    // schmale Felder: Liste breiter als das Feld, bündig zur gewählten Seite
+    if(o.minW){box.style.minWidth=o.minW+"px";if(o.alignRight){box.style.left="auto";box.style.right="0"}}
+    let open=false,act=-1,items=[],q="";
+    const label=()=>{const op=sel.options[sel.selectedIndex];btn.innerHTML='<span class="v">'+(op&&op.value!==""?o.item(op,true):'<span class="t" style="color:var(--t2)">'+esc(o.placeholder||"")+"</span>")+"</span>"+chev;btn.disabled=sel.disabled};
+    function list(){let ops=[...sel.options].filter(x=>x.value!=="");if(o.sort)ops=o.sort(ops);
+      if(q){const k=q.toLowerCase();ops=ops.filter(x=>x.textContent.toLowerCase().includes(k))}
+      items=ops;const ul=box.querySelector("ul");let h="",lastOff=false;
+      ops.forEach((x,i)=>{if(x.disabled&&!lastOff&&i>0)h+='<li class="sep" aria-hidden="true"></li>';lastOff=x.disabled;
+        h+='<li role="option" data-i="'+i+'" class="'+(x.disabled?"off ":"")+(x.value===sel.value?"sel ":"")+(i===act?"act":"")+'" aria-selected="'+(x.value===sel.value)+'">'+o.item(x,false)+(x.value===sel.value?check:"")+"</li>"});
+      ul.innerHTML=h||'<div class="empty">'+tr("Nichts gefunden","No matches")+"</div>"}
+    function show(){if(sel.disabled)return;all.forEach(d=>d!==api&&d.close());open=true;q="";
+      box.innerHTML=(o.search?'<input type="search" placeholder="'+tr("Suchen","Search")+'" aria-label="'+tr("Suchen","Search")+'">':"")+"<ul></ul>";
+      act=items.length?Math.max(0,[...sel.options].filter(x=>x.value!=="").length&&0):-1;list();
+      const cur=items.findIndex(x=>x.value===sel.value);act=cur>=0?cur:items.findIndex(x=>!x.disabled);list();
+      // nach oben aufklappen, wenn unten kein Platz ist
+      const r=btn.getBoundingClientRect(),need=Math.min(360,items.length*36+(o.search?48:8)),up=innerHeight-r.bottom<need+12&&r.top>need;
+      box.classList.toggle("up",up);box.style.top=up?"auto":"calc(100% + 4px)";box.style.bottom=up?"calc(100% + 4px)":"auto";
+      requestAnimationFrame(()=>box.classList.add("on"));btn.setAttribute("aria-expanded","true");
+      const inp=box.querySelector("input");if(inp){inp.oninput=()=>{q=inp.value;act=0;list()};inp.onkeydown=key;setTimeout(()=>inp.focus(),0)}
+      scrollAct()}
+    function close(){if(!open)return;open=false;box.classList.remove("on");btn.setAttribute("aria-expanded","false")}
+    function pick(i){const x=items[i];if(!x||x.disabled)return;close();btn.focus();if(sel.value!==x.value){sel.value=x.value;sel.onchange&&sel.onchange()}label()}
+    function scrollAct(){const li=box.querySelector('li[data-i="'+act+'"]');li&&li.scrollIntoView({block:"nearest"})}
+    function move(d){if(!items.length)return;let i=act;for(let n=0;n<items.length;n++){i=(i+d+items.length)%items.length;if(!items[i].disabled)break}act=i;list();scrollAct()}
+    function key(e){if(e.key==="ArrowDown"){e.preventDefault();open?move(1):show()}else if(e.key==="ArrowUp"){e.preventDefault();open?move(-1):show()}
+      else if(e.key==="Enter"&&open){e.preventDefault();pick(act)}else if(e.key==="Escape"&&open){e.preventDefault();close();btn.focus()}
+      else if(e.key==="Tab")close()}
+    btn.onclick=()=>open?close():show();btn.onkeydown=key;
+    box.addEventListener("mousedown",e=>{if(e.target.tagName!=="INPUT")e.preventDefault()});
+    box.addEventListener("click",e=>{const li=e.target.closest("li[data-i]");if(li)pick(+li.dataset.i)});
+    box.addEventListener("mousemove",e=>{const li=e.target.closest("li[data-i]");if(li&&+li.dataset.i!==act&&!li.classList.contains("off")){act=+li.dataset.i;box.querySelectorAll("li.act").forEach(x=>x.classList.remove("act"));li.classList.add("act")}});
+    // Wert- und Sperr-Änderungen aus dem Code mitbekommen
+    const P=HTMLSelectElement.prototype,dv=Object.getOwnPropertyDescriptor(P,"value"),dd=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,"disabled")||Object.getOwnPropertyDescriptor(HTMLElement.prototype,"disabled");
+    Object.defineProperty(sel,"value",{get(){return dv.get.call(this)},set(v){dv.set.call(this,v);label()},configurable:true});
+    if(dd&&dd.set)Object.defineProperty(sel,"disabled",{get(){return dd.get.call(this)},set(v){dd.set.call(this,v);label();if(v)close()},configurable:true});
+    const api={close,refresh(){label();if(open)list()},w};all.push(api);label();return api}
+  document.addEventListener("mousedown",e=>{all.forEach(d=>{if(!d.w.contains(e.target))d.close()})});
+  document.addEventListener("touchstart",e=>{all.forEach(d=>{if(!d.w.contains(e.target))d.close()})},{passive:true});
+  const code=c=>'<span class="code c">'+c+"</span>";
+  const airport=(x,trig)=>{const c=A[+x.value];return code(c[0])+'<span class="t">'+esc(c[1])+"</span>"};
+  make(acSel,{minW:280,alignRight:1,item:(x,trig)=>{const a=AC[+x.value];return '<span class="t">'+esc(a.n)+"</span>"+(trig?"":'<span class="m">'+a.v.toLocaleString(LANG)+" km/h</span>")}});
+  make(destSel,{search:1,placeholder:tr("Ziel wählen","Choose a destination"),
+    item:(x,trig)=>airport(x)+(x.disabled?'<span class="m">'+tr("nicht erreichbar","out of reach")+"</span>":'<span class="m">'+fmt(+x.dataset.min)+(+x.dataset.stops>0?" · "+x.dataset.stops+tr("× Tanken","× refuel"):"")+"</span>"),
+    // nach Flugzeit sortiert, die schnellsten zuerst; nicht erreichbare ans Ende
+    sort:ops=>ops.slice().sort((a,b)=>(a.disabled-b.disabled)||((+a.dataset.min||0)-(+b.dataset.min||0))||A[+a.value][1].localeCompare(A[+b.value][1],LANG))});
+  make(fromSel,{search:1,minW:280,item:airport});
+  make($("max"),{minW:140,alignRight:1,item:x=>'<span class="t">'+esc(x.textContent)+"</span>"});
+  return {refresh(){all.forEach(d=>d.refresh())}}})();
 updDest();
 </script>
 <script type="module">
