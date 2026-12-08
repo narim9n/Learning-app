@@ -4,6 +4,14 @@
 <meta charset="utf-8">
 <title>Lernflug</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- Zum Home-Bildschirm hinzugefügt (iPhone/iPad): startet im Vollbild wie eine App -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Lernflug">
+<meta name="theme-color" content="#070b17">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;min-height:100%}
@@ -20,14 +28,16 @@ h1{font-size:20px;margin:4px 0 0;letter-spacing:3px;font-weight:600;text-transfo
 #info{z-index:5;position:absolute;left:6px;right:6px;bottom:10px;background:rgba(8,12,26,.92);border:1px solid rgba(255,255,255,.15);border-radius:14px;padding:10px 12px;font-size:13px;display:none;line-height:1.5}
 #info button{padding:8px;margin-top:6px;font-size:13px;width:100%;text-align:left}
 button.on{background:rgba(255,122,77,.25);border-color:#ff7a4d}
-.panel{width:100%;max-width:560px;background:rgba(255,255,255,.06);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.1);border-radius:20px;padding:16px;position:relative}
+.panel{width:100%;max-width:560px;background:rgba(255,255,255,.06);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.1);border-radius:20px;padding:16px;position:relative}
 .route{text-align:center;font-size:18px;min-height:26px}
 .time{text-align:center;font-size:48px;font-weight:200;font-variant-numeric:tabular-nums;margin:4px 0;letter-spacing:1px}
 .sub{text-align:center;color:#93a0bd;font-size:14px;min-height:20px}
 .bar{height:5px;background:rgba(255,255,255,.1);border-radius:3px;margin:12px 0 4px;overflow:hidden}
 .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff7a4d,#ffc36b);box-shadow:0 0 10px #ff7a4d}
 .row{display:flex;gap:8px;margin-top:10px}
-button,select{font:inherit;color:#eef2fb;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:13px;flex:1;transition:transform .15s}
+button,select{font:inherit;color:#eef2fb;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:13px;flex:1;transition:transform .15s;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+/* Auswahlfelder nie breiter als ihr Platz (lange Einträge wie „Guatemala-Stadt – 12 Std. …“ würden sonst die Seite verbreitern) */
+select{min-width:0;max-width:100%;width:100%;text-overflow:ellipsis}
 button:active{transform:scale(.96)}
 button.p{background:linear-gradient(135deg,#ff7a4d,#ff4d6d);border:0;font-weight:700}
 button:disabled,select:disabled{opacity:.35}
@@ -39,7 +49,18 @@ select option{color:#000}
 .ac small{display:block;color:#93a0bd;font-size:12px;margin-top:5px}
 .sel{display:flex;gap:8px;margin-top:10px}
 .sel label{flex:1;font-size:12px;color:#93a0bd}
-.sel select{width:100%;margin-top:4px;padding:10px}
+.sel select{width:100%;margin-top:4px;padding:10px;font-size:16px}
+.sel label{min-width:0}
+/* 16px in Auswahlfeldern: kleiner würde Safari auf iPhone/iPad beim Antippen hineinzoomen */
+.main{display:flex;flex-direction:column;align-items:center;width:100%}
+#stage{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+/* iPad (hoch und quer) und PC: Erde links, Bedienung rechts; Handys bleiben untereinander */
+@media (min-width:740px){
+  body{min-height:100vh;min-height:100dvh}
+  .main{flex:1;flex-direction:row;justify-content:center;align-items:center;gap:24px}
+  .panel{width:clamp(320px,36vw,420px);flex:none}
+  .time{font-size:clamp(34px,3.6vw,46px);white-space:nowrap}
+}
 .stats{margin-top:12px;text-align:center;font-size:13px;color:#93a0bd}
 .pop{animation:pop .5s cubic-bezier(.2,1.6,.4,1)}
 @keyframes pop{from{transform:scale(.7);opacity:0}to{transform:scale(1);opacity:1}}
@@ -47,6 +68,7 @@ select option{color:#000}
 </head>
 <body>
 <h1>✈ Lernflug</h1>
+<div class="main">
 <div id="stage"><canvas id="c"></canvas><canvas id="c3"></canvas><div id="info"></div><canvas id="sc"></canvas></div>
 <div class="panel">
   <div class="camrow"><button id="cam" class="on">🌍 Globus</button><button id="camN" title="Ansicht wechseln">›</button></div>
@@ -63,6 +85,7 @@ select option{color:#000}
   </div>
   <div class="row"><button id="loc" style="font-size:13px;padding:9px">📍 Nächsten Flughafen suchen</button></div>
   <div class="stats" id="stats"></div>
+</div>
 </div>
 
 <script>window.F3={mode:"globe",prog:0,size:300,ready:false}</script>
@@ -160,7 +183,9 @@ const kudosFor=m=>Math.max(1,Math.round(m/10));
 const stats=()=>{$("stats").textContent="Gelernt: "+fmt(stored)+" · "+flights+" Flüge · ⭐ "+kudos+" Kudos · "+rank(kudos)};stats();
 
 function resize(){
-  size=Math.min(innerWidth-24,560);const dpr=window.devicePixelRatio||1;
+  // ab 740px Breite (iPad, PC): Globus links neben dem Panel (Breite wie im CSS: 36vw, 320–420px); Handy: Globus über dem Panel
+  const side=innerWidth>=740,pw=Math.min(420,Math.max(320,innerWidth*.36));
+  size=Math.round(side?Math.max(260,Math.min(innerHeight-70,innerWidth-24-pw-24,760)):Math.min(innerWidth-24,560));const dpr=window.devicePixelRatio||1;
   cv.width=cv.height=size*dpr;cv.style.width=cv.style.height=size+"px";
   const sc=$("sc");sc.width=sc.height=size*dpr;sc.style.width=sc.style.height=size+"px";ctx.setTransform(dpr,0,0,dpr,0,0);R=size/2*.88;proj.translate([size/2,size/2]).scale(R);
 }
