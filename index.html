@@ -219,7 +219,7 @@ try{stored=parseFloat(localStorage.getItem("lf_min"))||0;flights=parseInt(localS
 let kudos=0;try{kudos=parseInt(localStorage.getItem("lf_k"))||0}catch(e){}
 const rank=k=>k>=1500?tr("Fluglegende","Flight legend"):k>=600?tr("Flugkapitän","Senior captain"):k>=200?tr("Kapitän","Captain"):k>=60?tr("Co-Pilot","First officer"):tr("Passagier","Passenger");
 const kudosFor=m=>Math.max(1,Math.round(m/10));
-const stats=()=>{$("stats").textContent=tr("Gelernt: ","Studied: ")+fmt(stored)+" · "+flights+(flights===1?tr(" Flug"," flight"):tr(" Flüge"," flights"))+" · ⭐ "+kudos+" Kudos · "+rank(kudos)};stats();
+const stats=()=>{$("stats").textContent=tr("Gelernt: ","Studied: ")+fmt(stored)+" · "+flights+(flights===1?tr(" Flug"," flight"):tr(" Flüge"," flights"))+" · ⭐ "+kudos+tr(" Kudos · "," kudos · ")+rank(kudos)};stats();
 
 function resize(){
   // ab 740px Breite (iPad, PC): Globus links neben dem Panel (Breite wie im CSS: 36vw, 320–420px); Handy: Globus über dem Panel
@@ -362,7 +362,7 @@ function ready(c){
   state="ready";$("rnd").disabled=false;$("go").disabled=false;$("go").textContent=tr("Abflug","Take off");
   $("route").textContent=p.map(i=>A[i][0]).join(" → ");$("route").classList.remove("pop");void $("route").offsetWidth;$("route").classList.add("pop");
   $("time").textContent=fmt(total);
-  $("sub").textContent=ac.n+" · "+(p.length>2?tr("Etappe 1/","Leg 1/")+(p.length-1)+" ("+(p.length-2)+tr("× Tanken) · gesamt ","× refuel) · total ")+fmt(tripMin(p)):tr("Direktflug","Nonstop"))+" · ⭐ "+kudosTrip(p)+" Kudos";
+  $("sub").textContent=ac.n+" · "+(p.length>2?tr("Etappe 1/","Leg 1/")+(p.length-1)+" ("+(p.length-2)+tr("× Tanken) · gesamt ","× refuel) · total ")+fmt(tripMin(p)):tr("Direktflug","Nonstop"))+" · ⭐ "+kudosTrip(p)+tr(" Kudos"," kudos");
 }
 destSel.onchange=()=>{if(busy()||!destSel.value)return;ready(A[destSel.value])};
 function updDest(){const s=+fromSel.value,pl=plan(s);[...destSel.options].forEach(o=>{if(o.value==="")return;const i=+o.value,p=i===s?null:pth(pl,i);o.disabled=!p||km(A[s],A[i])<80;o.textContent=A[i][0]+" · "+A[i][1]+(o.disabled?"":" – "+fmt(tripMin(p))+(p.length>2?" · "+(p.length-2)+tr("× Tanken","× refuel"):""))})}
@@ -430,7 +430,7 @@ function landed(){
     state="refuel";lock(true);$("rnd").disabled=true;$("go").disabled=false;$("go").textContent=tr("⛽ Weiter nach ","⛽ Continue to ")+A[trip.path[trip.leg+2]][0];
     let r=300;$("time").textContent=tr("⛽ Tanken ","⛽ Refueling ")+clock(r);$("sub").textContent=tr("Zwischenstopp in ","Stopover in ")+dest[1]+" · +"+k+tr(" Kudos ⭐ · kurze Pause, dann geht's weiter."," kudos ⭐ · short break, then on we go.");
     clearInterval(iv3);iv3=setInterval(()=>{r--;$("time").textContent=r<=0?tr("Tank voll ✓","Tank full ✓"):tr("⛽ Tanken ","⛽ Refueling ")+clock(r);if(r<=0)clearInterval(iv3)},1000);return}
-  $("time").textContent=tr("Gelandet! 🛬","Landed! 🛬");$("sub").textContent=tr("Willkommen in ","Welcome to ")+dest[1]+" – "+fmt(total)+tr(" gelernt. +"," studied. +")+k+" Kudos ⭐";
+  $("time").textContent=tr("Gelandet! 🛬","Landed! 🛬");$("sub").textContent=tr("Willkommen in ","Welcome to ")+dest[1]+" – "+fmt(total)+tr(" gelernt. +"," studied. +")+k+tr(" Kudos ⭐"," kudos ⭐");
   $("go").textContent=tr("Abflug","Take off");$("go").disabled=true;
 }
 function takeoff(){
@@ -576,9 +576,9 @@ function saturn3D(st){const g=new THREE.Group(),Mt=c=>new THREE.MeshStandardMate
 const pad=new THREE.Group();missionGrp.add(pad);
 {const tw=new THREE.Mesh(new THREE.BoxGeometry(.005,.005,RL*120/110.6),new THREE.MeshStandardMaterial({color:0xb23a2a,roughness:.7}));tw.position.set(0,.014,RL*60/110.6);pad.add(tw);
  const base=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,.002,24),new THREE.MeshStandardMaterial({color:0x8a8f94,roughness:.9}));base.rotation.x=Math.PI/2;pad.add(base);
- const c=document.createElement("canvas");c.width=512;c.height=96;const g=c.getContext("2d");g.fillStyle="rgba(8,12,26,.85)";g.beginPath();g.roundRect(4,4,504,88,22);g.fill();
- g.fillStyle="#fff";g.font="600 34px system-ui,sans-serif";g.textAlign="center";g.fillText("🚀 LC-39A · Kennedy Space Center",256,46);g.font="26px system-ui,sans-serif";g.fillStyle="#c3cce0";g.fillText("Florida, USA",256,80);
- const lab=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false,sizeAttenuation:false}));lab.scale.set(.32,.06,1);lab.position.set(0,0,RL*1.5);lab.renderOrder=9;pad.add(lab)}
+ const c=document.createElement("canvas");c.width=640;c.height=96;const g=c.getContext("2d");g.fillStyle="rgba(8,12,26,.85)";g.beginPath();g.roundRect(4,4,632,88,22);g.fill();
+ g.fillStyle="#fff";g.font="600 32px system-ui,sans-serif";g.textAlign="center";g.fillText("🚀 LC-39A · Kennedy Space Center",320,46);g.font="24px system-ui,sans-serif";g.fillStyle="#c3cce0";g.fillText("Florida, USA",320,80);
+ const lab=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false,sizeAttenuation:false}));lab.scale.set(.26,.039,1);lab.center.set(.5,-.4);lab.position.set(0,0,RL*1.2);lab.renderOrder=9;pad.add(lab)}
 function setRocket(st){if(st===rStage)return;rStage=st;while(rocket.children.length)rocket.remove(rocket.children[0]);rocket.add(saturn3D(st))}
 const stageOf=g=>g<161?0:g<548?1:g<12243?2:3;
 function moonFrame(chase){
