@@ -486,7 +486,10 @@ const F=window.F3,cv=document.getElementById("c3"),R=new THREE.WebGLRenderer({ca
 R.setPixelRatio(Math.min(2,devicePixelRatio||1));R.setClearColor(0x05070f,1);
 const ocam=new THREE.OrthographicCamera(-1,1,1,-1,.1,10);
 const S=new THREE.Scene(),cam=new THREE.PerspectiveCamera(60,1,.003,60);
-S.add(new THREE.AmbientLight(0xffffff,.85));const sun=new THREE.DirectionalLight(0xffffff,1.6);sun.position.set(3,2,4);S.add(sun);
+S.add(new THREE.AmbientLight(0xffffff,.85));const sun=new THREE.DirectionalLight(0xffffff,1.6);sun.position.set(3,2,4);S.add(sun);S.add(sun.target);
+// 3D-Ansichten so hell wie der Globus: Licht kommt immer von vorn oben links aus Sicht der Kamera
+const camLight=look=>{sun.target.position.copy(look);sun.position.copy(cam.position).add(new THREE.Vector3(-1.2,1.2,0).multiplyScalar(Math.max(1,cam.position.distanceTo(look))).applyQuaternion(cam.quaternion))};
+const SPACE=0x070b1c;
 const V=(lat,lon)=>{const a=lat*Math.PI/180,o=lon*Math.PI/180;return new THREE.Vector3(Math.cos(a)*Math.cos(o),Math.sin(a),-Math.cos(a)*Math.sin(o))};
 const earth=new THREE.Mesh(new THREE.SphereGeometry(1,160,120),new THREE.MeshLambertMaterial({color:0x2a5d96}));S.add(earth);
 // Satellitenbild (NASA Blue Marble), Relief und Wasser-Glanz aus dem three-globe-Paket
@@ -505,6 +508,9 @@ function buildSky(){if(!window.HIMMEL)return;const sk=HIMMEL.sky(new Date()),RS=
   while(stars.children.length){const o=stars.children.pop();o.geometry.dispose();o.material.dispose()}
   const pts=(list,size,color,op)=>{if(!list.length)return;const a=[];list.forEach(p=>{const v=V(p[1],p[0]).multiplyScalar(RS);a.push(v.x,v.y,v.z)});const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(a,3));
     stars.add(new THREE.Points(g,new THREE.PointsMaterial({color,size,sizeAttenuation:false,transparent:true,opacity:op,depthWrite:false})))};
+  // Milchstraße als weicher Schleier (wie im Globus-Hintergrund)
+  {const a=[];sk.faint.filter(s=>s.mw).forEach(s=>{const v=V(s.p[1],s.p[0]).multiplyScalar(RS*1.02);a.push(v.x,v.y,v.z)});const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(a,3));
+   stars.add(new THREE.Points(g,new THREE.PointsMaterial({map:glowTex,color:0x96aaeb,size:70,sizeAttenuation:false,transparent:true,opacity:.07,depthWrite:false,blending:THREE.AdditiveBlending})))}
   pts(sk.faint.filter(s=>s.mag>4.6).map(s=>s.p),1,0xc8d4ff,.5);pts(sk.faint.filter(s=>s.mag<=4.6).map(s=>s.p),1.4,0xdde6ff,.75);
   pts(sk.stars.filter(s=>s.mag>1.5).map(s=>s.p),2,0xffffff,.9);pts(sk.stars.filter(s=>s.mag<=1.5).map(s=>s.p),3,0xffffff,1);
   sk.bodies.forEach(b=>{if(b.sun){sunDir=V(b.p[1],b.p[0]);sunSprite.position.copy(sunDir).multiplyScalar(RS*.95)}else if(b.moon){moonDir=V(b.p[1],b.p[0]);moonKm=b.km}else pts([b.p],b.r*1.4,new THREE.Color(b.c).getHex(),1)});
@@ -513,11 +519,11 @@ function buildSky(){if(!window.HIMMEL)return;const sk=HIMMEL.sky(new Date()),RS=
 const amb=S.children.find(o=>o.isAmbientLight);
 
 // ---------- Mondmission in 3D: Bahn Erde → Mond (Größen und Abstand verkürzt, damit beides ins Bild passt) ----------
-const MD=20,MR=.273*1.6,ML=MR*1.3,MO=window.MOON;
+const MD=20,MR=.273*1.6,ML=MR*1.3,RL=.15,MO=window.MOON;
 const missionGrp=new THREE.Group();S.add(missionGrp);let mPath=null,mTrail=null,mKey="",rocket=new THREE.Group(),rStage=-1;missionGrp.add(rocket);
 const rDot=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xff9a5c,depthWrite:false,sizeAttenuation:false}));rDot.scale.setScalar(.05);missionGrp.add(rDot);
 let B=null;
-function mBasis(){const k=V(28.6,-80.6),m=moonDir.clone(),n=new THREE.Vector3().crossVectors(k,m).normalize(),e2=new THREE.Vector3().crossVectors(n,k).normalize();
+function mBasis(){const k=V(28.6083,-80.6041),m=moonDir.clone(),n=new THREE.Vector3().crossVectors(k,m).normalize(),e2=new THREE.Vector3().crossVectors(n,k).normalize();
   const th=Math.atan2(m.dot(e2),m.dot(k));let aT=th+Math.PI;while(aT-.33<3*Math.PI-Math.PI)aT+=2*Math.PI;while(aT-.33>3*Math.PI+Math.PI)aT-=2*Math.PI;
   const c=a=>k.clone().multiplyScalar(Math.cos(a)).addScaledVector(e2,Math.sin(a)),u=c(aT),w=k.clone().multiplyScalar(-Math.sin(aT)).addScaledVector(e2,Math.cos(aT));
   const rp=1.03,ra=MD-ML,e=(ra-rp)/(ra+rp),a=(ra+rp)/2;B={k,m,n,e2,aT,c,u,w,e,a,mc:m.clone().multiplyScalar(MD)}}
@@ -547,8 +553,15 @@ function saturn3D(st){const g=new THREE.Group(),Mt=c=>new THREE.MeshStandardMate
   const ring=(y0,y1,r)=>{if(y0<base||y1>top)return;const m=new THREE.Mesh(new THREE.CylinderGeometry(r*1.01,r*1.01,y1-y0,20),Mt(0x16181c));m.position.y=(y0+y1)/2-base;g.add(m)};
   ring(0,9,5.05);ring(38.6,42.1,5.05);ring(64,65.2,5.05);ring(72.6,77,3.3);if(st>=3){const sm=new THREE.Mesh(new THREE.CylinderGeometry(1.97,1.97,3.7,20),Mt(0xb9bec7));sm.position.y=96.05-base;g.add(sm)}
   const bell=new THREE.Mesh(new THREE.ConeGeometry(st<1?4.5:st<3?2.2:1.2,st<1?5.8:3,16,1,true),Mt(0x3a3d44));bell.position.y=-(st<1?2.9:1.5);g.add(bell);
-  g.children.forEach(o=>{o.geometry.translate(0,-(top-base)/2,0)});
-  const w=new THREE.Group();w.add(g);g.rotation.x=Math.PI/2;w.scale.setScalar(.25/110.6);return w}
+  // Heck liegt im Ursprung: die Rakete steht mit dem Heck auf ihrem Bahnpunkt (vor dem Start auf der Startrampe)
+  const w=new THREE.Group();w.add(g);g.rotation.x=Math.PI/2;w.scale.setScalar(RL/110.6);return w}
+// Startrampe LC-39A: roter Startturm und Schild, nur vor und kurz nach dem Start sichtbar
+const pad=new THREE.Group();missionGrp.add(pad);
+{const tw=new THREE.Mesh(new THREE.BoxGeometry(.005,.005,RL*120/110.6),new THREE.MeshStandardMaterial({color:0xb23a2a,roughness:.7}));tw.position.set(0,.014,RL*60/110.6);pad.add(tw);
+ const base=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,.002,24),new THREE.MeshStandardMaterial({color:0x8a8f94,roughness:.9}));base.rotation.x=Math.PI/2;pad.add(base);
+ const c=document.createElement("canvas");c.width=512;c.height=96;const g=c.getContext("2d");g.fillStyle="rgba(8,12,26,.85)";g.beginPath();g.roundRect(4,4,504,88,22);g.fill();
+ g.fillStyle="#fff";g.font="600 34px system-ui,sans-serif";g.textAlign="center";g.fillText("🚀 LC-39A · Kennedy Space Center",256,46);g.font="26px system-ui,sans-serif";g.fillStyle="#c3cce0";g.fillText("Florida, USA",256,80);
+ const lab=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false,sizeAttenuation:false}));lab.scale.set(.32,.06,1);lab.position.set(0,0,RL*1.5);lab.renderOrder=9;pad.add(lab)}
 function setRocket(st){if(st===rStage)return;rStage=st;while(rocket.children.length)rocket.remove(rocket.children[0]);rocket.add(saturn3D(st))}
 const stageOf=g=>g<161?0:g<548?1:g<12243?2:3;
 function moonFrame(chase){
@@ -557,12 +570,20 @@ function moonFrame(chase){
   const g=MO.get(),p=mPos(g),q=mPos(Math.min(MO.TOTAL,g+60)),q0=mPos(Math.max(0,g-60));
   let fw=(g>=MO.TOTAL?p.clone().sub(q0):q.clone().sub(p)).normalize();const up=(g>=MO.PH[3].t?p.clone().sub(B.mc):p.clone()).normalize();
   if(g<MO.PH[0].t){const s=g/MO.PH[0].t;fw=up.clone().lerp(fw,Math.min(1,s*1.6)).normalize()}
-  setRocket(stageOf(g));const rt=new THREE.Vector3().crossVectors(up,fw).normalize(),u2=new THREE.Vector3().crossVectors(fw,rt);
+  // waagerechte Flugrichtung h (auch wenn die Rakete senkrecht auf der Rampe steht und fw = up ist)
+  let h=fw.clone().addScaledVector(up,-fw.dot(up));if(h.lengthSq()<1e-6)h=B.e2.clone().addScaledVector(up,-B.e2.dot(up));h.normalize();
+  const hr=new THREE.Vector3().crossVectors(up,h).normalize();
+  setRocket(stageOf(g));let rt=new THREE.Vector3().crossVectors(up,fw);rt=rt.lengthSq()<1e-6?hr.clone():rt.normalize();const u2=new THREE.Vector3().crossVectors(fw,rt);
   rocket.matrixAutoUpdate=false;rocket.matrix.makeBasis(rt,u2,fw).setPosition(p);rocket.matrixWorldNeedsUpdate=true;rDot.position.copy(p);rDot.visible=!chase;
   const tl=mTrail.userData.tl;let n=0;while(n<tl.length&&tl[n]<=g)n++;mTrail.geometry.setDrawRange(0,Math.max(1,n));
+  // Startrampe an der echten Stelle (LC-39A), sichtbar bis kurz nach dem Abheben
+  // Turm steht seitlich neben der Rakete (quer zur Blickrichtung der Verfolgerkamera)
+  {const k=B.k,t=B.e2.clone().addScaledVector(k,-B.e2.dot(k)).normalize(),r2=new THREE.Vector3().crossVectors(k,t);
+   pad.matrixAutoUpdate=false;pad.matrix.makeBasis(t,r2,k).setPosition(k);pad.matrixWorldNeedsUpdate=true;pad.visible=g<40}
   let cp,look,cu;
-  if(chase){const o=new THREE.Vector3(0,.05,-.22).applyEuler(new THREE.Euler(orb.pitch,orb.yaw,0,"YXZ")).multiplyScalar(orb.zoom);
-    cp=p.clone().addScaledVector(rt,o.x).addScaledVector(u2,o.y).addScaledVector(fw,o.z);look=p.clone().addScaledVector(fw,.12);cu=u2}
+  if(chase){// Kamera hinter der Rakete, aber immer waagerecht zur Oberfläche: am Boden sieht man die Rakete aufrecht auf der Rampe stehen
+    const o=new THREE.Vector3(0,.04,-.24).applyEuler(new THREE.Euler(orb.pitch,orb.yaw,0,"YXZ")).multiplyScalar(orb.zoom);
+    cp=p.clone().addScaledVector(hr,o.x).addScaledVector(up,o.y).addScaledVector(h,o.z);look=p.clone().addScaledVector(fw,RL*.5);cu=up}
   else{const tgt=B.m.clone().multiplyScalar(MD*.5),w2=new THREE.Vector3().crossVectors(B.n,B.m),pp=.65+orb.pitch,yy=orb.yaw;
     const dir=B.n.clone().multiplyScalar(Math.cos(pp)).addScaledVector(w2,Math.sin(pp)*Math.cos(yy)).addScaledVector(B.m,Math.sin(pp)*Math.sin(yy)).normalize();
     cp=tgt.clone().addScaledVector(dir,22*orb.zoom);look=tgt;cu=B.n.clone().negate()}
@@ -648,30 +669,31 @@ function loop(){
   if(performance.now()-skyT>60000||!skyT){skyT=performance.now();buildSky()}
   [P,mFrom,mTo].forEach(o=>o.visible=flight);if(line)line.visible=flight;
   [atmo,stars,sunSprite,moonMesh].forEach(o=>o.visible=!globe);missionGrp.visible=moonMode;
-  amb.intensity=globe?.85:.5;
+  amb.intensity=.85;
   if(moonMode){
-    // Licht von der echten Sonne
-    sun.position.copy(sunDir).multiplyScalar(10);R.setClearColor(0x02030a,1);
+    R.setClearColor(SPACE,1);
     if(lastMode!==F.mode)resetOrb();
+    // Übersicht dreht sich langsam weiter, solange man nichts anfasst (wie der Globus)
+    if(F.mode==="moon"&&!ptr.size)orb.yaw+=.0012;
     const c=moonFrame(F.mode==="moonchase");
     if(lastMode!==F.mode)cam.position.copy(c.cp);else cam.position.lerp(c.cp,.2);
-    lastMode=F.mode;cam.up.copy(c.cu);cam.lookAt(c.look);R.render(S,cam);return}
+    lastMode=F.mode;cam.up.copy(c.cu);cam.lookAt(c.look);camLight(c.look);R.render(S,cam);return}
   // Lernflug-Verfolger: Mond am echten Himmel (dreifach vergrößert), Sonne als Lichtquelle
   moonMesh.position.copy(moonDir).multiplyScalar(60);moonMesh.scale.setScalar(60*1737/moonKm*3);
   if(globe){
     const r=F.rot;
     ocam.position.copy(V(-r[1],-r[0]).multiplyScalar(3));ocam.up.set(0,1,0);ocam.lookAt(0,0,0);ocam.updateMatrixWorld();
     // Licht kommt von vorn oben links, wie der Glanz der 2D-Ebene
-    sun.position.copy(ocam.position).add(new THREE.Vector3(-1.2,1.2,0).applyQuaternion(ocam.quaternion));
+    sun.target.position.set(0,0,0);sun.position.copy(ocam.position).add(new THREE.Vector3(-1.2,1.2,0).applyQuaternion(ocam.quaternion));
     R.setClearColor(0,0);R.render(S,ocam);lastMode="globe";return}
-  sun.position.copy(sunDir).multiplyScalar(10);R.setClearColor(0x02030a,1);
+  R.setClearColor(SPACE,1);
   if(F.key!==key){key=F.key;setRoute();resetOrb()}
   if(lastMode!==F.mode)resetOrb();
   if(F.pid!==pk){pk=F.pid;setModel(F.spec)}
   mFrom.position.copy(V(F.from[1],F.from[0]).multiplyScalar(1.001));mFrom.visible=true;
   mTo.visible=!!F.to;if(F.to)mTo.position.copy(V(F.to[1],F.to[0]).multiplyScalar(1.001));
-  if(!F.to){P.visible=false;const la=Math.min(85,Math.max(-85,F.from[1]+orb.lat));
-    cam.position.copy(V(la,F.from[0]+orb.lon).multiplyScalar(1+1.4*orb.zoom));cam.up.set(0,1,0);cam.lookAt(0,0,0);lastMode=F.mode;R.render(S,cam);return}
+  if(!F.to){P.visible=false;if(!ptr.size)orb.lon+=.08;const la=Math.min(85,Math.max(-85,F.from[1]+orb.lat));
+    cam.position.copy(V(la,F.from[0]+orb.lon).multiplyScalar(1+1.4*orb.zoom));cam.up.set(0,1,0);cam.lookAt(0,0,0);camLight(new THREE.Vector3());lastMode=F.mode;R.render(S,cam);return}
   P.visible=true;
   const t=Math.min(1,Math.max(0,F.prog)),h=Math.min(1,t/.06,(1-t)/.06),alt=.004+.02*h;
   const p=pos(t,alt),up=p.clone().normalize();
@@ -682,7 +704,7 @@ function loop(){
   const rt=new THREE.Vector3().crossVectors(up,fw);
   const eu=new THREE.Euler(orb.pitch,orb.yaw,0,"YXZ"),o=new THREE.Vector3(0,.05,-.13).applyEuler(eu).multiplyScalar(orb.zoom);
   let cp=p.clone().addScaledVector(rt,o.x).addScaledVector(up,o.y).addScaledVector(fw,o.z),look=p.clone().addScaledVector(fw,.04),cu=up;  if(lastMode!==F.mode)cam.position.copy(cp);else cam.position.lerp(cp,.15);
-  lastMode=F.mode;cam.up.copy(cu);cam.lookAt(look);R.render(S,cam);
+  lastMode=F.mode;cam.up.copy(cu);cam.lookAt(look);camLight(look);R.render(S,cam);
 }
 F.ready=true;loop();
 </script>
