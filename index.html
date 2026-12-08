@@ -16,8 +16,7 @@
 *{box-sizing:border-box}
 html,body{margin:0;min-height:100%}
 body{background:radial-gradient(ellipse at 50% 0%,#14264a 0%,#070b17 70%);color:#eef2fb;font-family:system-ui,-apple-system,Segoe UI,sans-serif;display:flex;flex-direction:column;align-items:center;padding:calc(env(safe-area-inset-top,0px) + 12px) 12px calc(env(safe-area-inset-bottom,0px) + 16px);position:relative;overflow-x:hidden}
-body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.7;background-image:radial-gradient(1px 1px at 12% 20%,#fff,transparent),radial-gradient(1px 1px at 80% 12%,#fff,transparent),radial-gradient(1.5px 1.5px at 30% 70%,#cfe3ff,transparent),radial-gradient(1px 1px at 65% 55%,#fff,transparent),radial-gradient(1px 1px at 90% 80%,#fff,transparent),radial-gradient(1px 1px at 8% 88%,#fff,transparent),radial-gradient(1.5px 1.5px at 50% 8%,#cfe3ff,transparent);animation:tw 6s ease-in-out infinite alternate}
-@keyframes tw{from{opacity:.35}to{opacity:.9}}
+#skybg{position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:-1;pointer-events:none}
 h1{font-size:20px;margin:4px 0 0;letter-spacing:3px;font-weight:600;text-transform:uppercase;position:relative}
 #c{touch-action:none;cursor:grab;margin:4px 0;position:relative;z-index:2}
 #stage{position:relative}#sc{position:absolute;left:0;top:4px;display:none;transition:opacity .6s;cursor:pointer;border-radius:18px;z-index:6}
@@ -62,16 +61,39 @@ select option{color:#000}
   .time{font-size:clamp(34px,3.6vw,46px);white-space:nowrap}
 }
 .stats{margin-top:12px;text-align:center;font-size:13px;color:#93a0bd}
+.tabs{display:flex;gap:6px;margin:0 0 12px;background:rgba(0,0,0,.25);border-radius:14px;padding:4px}
+.tabs button{padding:9px;border:0;background:none;font-size:14px}.tabs button.on{background:rgba(255,255,255,.12)}
+[hidden]{display:none!important}
+.phases{list-style:none;margin:10px 0 0;padding:0;font-size:13px}
+.phases li{display:flex;justify-content:space-between;padding:5px 8px;border-radius:8px;color:#93a0bd}
+.phases li.ok{color:#cfe8d4}.phases li.cur{background:rgba(255,122,77,.15);color:#fff}
+.phases small{font-variant-numeric:tabular-nums}
+#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);transform:translateX(-50%) translateY(20px);background:rgba(8,12,26,.94);border:1px solid rgba(255,255,255,.15);border-radius:14px;padding:10px 16px;font-size:14px;opacity:0;transition:.4s;pointer-events:none;z-index:20;max-width:90vw;text-align:center}
+#toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
 .pop{animation:pop .5s cubic-bezier(.2,1.6,.4,1)}
 @keyframes pop{from{transform:scale(.7);opacity:0}to{transform:scale(1);opacity:1}}
 </style>
 </head>
 <body>
+<canvas id="skybg"></canvas><div id="toast"></div>
 <h1>✈ Lernflug</h1>
 <div class="main">
 <div id="stage"><canvas id="c"></canvas><canvas id="c3"></canvas><div id="info"></div><canvas id="sc"></canvas></div>
 <div class="panel">
+  <div class="tabs"><button id="tabF" class="on">✈ Lernflug</button><button id="tabM">🚀 Mondmission</button></div>
   <div class="camrow"><button id="cam" class="on">🌍 Globus</button><button id="camN" title="Ansicht wechseln">›</button></div>
+  <div id="moonUI" hidden>
+    <div class="ac"><canvas id="rv" width="240" height="128"></canvas><div><b style="font-size:15px">Saturn V · Apollo 11</b><small>110,6 m hoch · 2.950 t beim Start · Start am 16.07.1969 um 13:32 UTC von LC-39A</small></div></div>
+    <div class="route" id="mPhase"></div>
+    <div class="time" id="mClock">T+ 0:00:00</div>
+    <div class="sub" id="mNext"></div>
+    <div class="bar"><i id="mBar"></i></div>
+    <ol class="phases" id="mList"></ol>
+    <div class="row"><button id="mGo" class="p">🚀 Start</button></div>
+    <div class="sub" id="mInfo" style="font-size:12px;margin-top:8px"></div>
+    <div class="row"><button id="mReset" style="font-size:13px;padding:9px">Mission neu starten</button></div>
+  </div>
+  <div id="flightUI">
   <div class="route" id="route">Wohin geht die Reise?</div>
   <div class="time" id="time">–</div>
   <div class="sub" id="sub">Wähle ein Flugzeug und würfle ein Ziel.</div>
@@ -84,6 +106,7 @@ select option{color:#000}
     <label>Max. Flugdauer<select id="max"><option value="2">2 Std.</option><option value="5">5 Std.</option><option value="9">9 Std.</option><option value="99" selected>egal</option></select></label>
   </div>
   <div class="row"><button id="loc" style="font-size:13px;padding:9px">📍 Nächsten Flughafen suchen</button></div>
+  </div>
   <div class="stats" id="stats"></div>
 </div>
 </div>
@@ -92,6 +115,8 @@ select option{color:#000}
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+<script src="himmel.js"></script>
+<script src="mond.js"></script>
 <script>
 // Flughäfen: IATA|Stadt|Breite|Länge
 const A=("FRA|Frankfurt|50.03|8.57;MUC|München|48.35|11.79;STR|Stuttgart|48.69|9.22;CGN|Köln/Bonn|50.87|7.14;HAM|Hamburg|53.63|9.99;BER|Berlin|52.37|13.50;ZRH|Zürich|47.46|8.55;VIE|Wien|48.11|16.57;PRG|Prag|50.10|14.26;AMS|Amsterdam|52.31|4.76;BRU|Brüssel|50.90|4.48;LUX|Luxemburg|49.63|6.20;CPH|Kopenhagen|55.62|12.65;WAW|Warschau|52.17|20.97;MXP|Mailand|45.63|8.72;BCN|Barcelona|41.30|2.08;DUB|Dublin|53.42|-6.27;LHR|London|51.47|-0.45;CDG|Paris|49.01|2.55;MAD|Madrid|40.47|-3.56;LIS|Lissabon|38.78|-9.13;FCO|Rom|41.80|12.25;ATH|Athen|37.94|23.94;IST|Istanbul|41.26|28.74;KEF|Reykjavik|63.99|-22.62;OSL|Oslo|60.19|11.10;HEL|Helsinki|60.32|24.96;SVO|Moskau|55.97|37.41;CAI|Kairo|30.12|31.41;RAK|Marrakesch|31.61|-8.04;LOS|Lagos|6.58|3.32;ACC|Accra|5.61|-0.17;NBO|Nairobi|-1.32|36.93;ADD|Addis Abeba|8.98|38.80;CPT|Kapstadt|-33.97|18.60;JNB|Johannesburg|-26.14|28.25;TNR|Antananarivo|-18.80|47.48;DXB|Dubai|25.25|55.36;RUH|Riad|24.96|46.70;IKA|Teheran|35.42|51.15;TLV|Tel Aviv|32.01|34.88;DEL|Delhi|28.56|77.10;BOM|Mumbai|19.09|72.87;KTM|Kathmandu|27.70|85.36;CMB|Colombo|7.18|79.88;DAC|Dhaka|23.84|90.40;BKK|Bangkok|13.69|100.75;SIN|Singapur|1.36|103.99;CGK|Jakarta|-6.13|106.66;MNL|Manila|14.51|121.02;HAN|Hanoi|21.22|105.81;HKG|Hongkong|22.31|113.91;PEK|Peking|40.08|116.58;PVG|Shanghai|31.14|121.81;ICN|Seoul|37.46|126.44;HND|Tokio|35.55|139.78;ULN|Ulaanbaatar|47.84|106.77;ALA|Almaty|43.35|77.04;TAS|Taschkent|41.26|69.28;VVO|Wladiwostok|43.40|132.15;YKS|Jakutsk|62.09|129.77;SYD|Sydney|-33.95|151.18;MEL|Melbourne|-37.67|144.84;PER|Perth|-31.94|115.97;DRW|Darwin|-12.41|130.88;AKL|Auckland|-37.01|174.79;SUV|Suva|-18.04|178.56;PPT|Papeete|-17.56|-149.61;HNL|Honolulu|21.32|-157.92;ANC|Anchorage|61.17|-150.00;YVR|Vancouver|49.19|-123.18;LAX|Los Angeles|33.94|-118.41;SFO|San Francisco|37.62|-122.38;DEN|Denver|39.86|-104.67;MEX|Mexiko-Stadt|19.44|-99.07;ORD|Chicago|41.98|-87.90;YYZ|Toronto|43.68|-79.63;JFK|New York|40.64|-73.78;MIA|Miami|25.79|-80.29;HAV|Havanna|22.99|-82.41;PTY|Panama-Stadt|9.07|-79.38;BOG|Bogotá|4.70|-74.14;UIO|Quito|-0.13|-78.36;LIM|Lima|-12.02|-77.11;LPB|La Paz|-16.51|-68.19;SCL|Santiago|-33.39|-70.79;EZE|Buenos Aires|-34.82|-58.54;GIG|Rio de Janeiro|-22.81|-43.25;MAO|Manaus|-3.04|-60.05;GOH|Nuuk|64.19|-51.68;LYR|Longyearbyen|78.25|15.47;MAN|Manchester|53.35|-2.27;EDI|Edinburgh|55.95|-3.37;BUD|Budapest|47.44|19.26;OTP|Bukarest|44.57|26.08;SOF|Sofia|42.70|23.41;BEG|Belgrad|44.82|20.31;ZAG|Zagreb|45.74|16.07;KBP|Kiew|50.35|30.90;RIX|Riga|56.92|23.97;ARN|Stockholm|59.65|17.93;NCE|Nizza|43.66|7.22;ALG|Algier|36.69|3.21;TUN|Tunis|36.85|10.23;DKR|Dakar|14.74|-17.49;KGL|Kigali|-1.97|30.14;LUN|Lusaka|-15.33|28.45;WDH|Windhuk|-22.48|17.46;ISB|Islamabad|33.55|72.83;KHI|Karatschi|24.91|67.16;KUL|Kuala Lumpur|2.75|101.71;TPE|Taipeh|25.08|121.23;DOH|Doha|25.27|51.61;AMM|Amman|31.72|35.99;TBS|Tiflis|41.67|44.95;SJO|San José|9.99|-84.21;GUA|Guatemala-Stadt|14.58|-90.53;CCS|Caracas|10.60|-66.99;MVD|Montevideo|-34.84|-56.03;ASU|Asunción|-25.24|-57.52;SEA|Seattle|47.45|-122.31;ATL|Atlanta|33.64|-84.43;DFW|Dallas|32.90|-97.04;YUL|Montreal|45.47|-73.74;DPS|Bali|-8.75|115.17;MLE|Malé|4.19|73.53;MRU|Mauritius|-20.43|57.68;NOU|Nouméa|-22.01|166.21;GRU|São Paulo|-23.43|-46.47").split(";").map(s=>{const p=s.split("|");return [p[0],p[1],+p[2],+p[3]]}).sort((a,b)=>a[1].localeCompare(b[1],"de"));
@@ -211,6 +236,13 @@ function turnTo(lon,lat,ms){
 const cur=t=>d3.geoInterpolate(ll(LF()),ll(dest))(t);
 function label(q,t){ctx.font="600 12px system-ui,sans-serif";ctx.textAlign="left";ctx.shadowColor="#000";ctx.shadowBlur=4;ctx.fillStyle="#fff";ctx.fillText(t,q[0]+8,q[1]-8);ctx.shadowBlur=0}
 
+// Weltall-Hintergrund (echte Sterne, Sonne, Mond, Planeten) hinter dem Globus; nur neu zeichnen, wenn sich etwas geändert hat
+const skyC=$("skybg"),skyG=skyC.getContext("2d");let skyKey="";
+function skyFrame(){
+  if(!window.HIMMEL)return;const W=innerWidth,H=innerHeight,dpr=Math.min(2,window.devicePixelRatio||1),b=$("stage").getBoundingClientRect(),cx=b.left+size/2,cy=b.top+4+size/2,r=proj.rotate();
+  const k=[W,H,Math.round(cx),Math.round(cy),r[0].toFixed(1),r[1].toFixed(1),Math.floor(Date.now()/30000)].join();if(k===skyKey)return;skyKey=k;
+  if(skyC.width!==Math.round(W*dpr)||skyC.height!==Math.round(H*dpr)){skyC.width=W*dpr;skyC.height=H*dpr}
+  skyG.setTransform(dpr,0,0,dpr,0,0);HIMMEL.drawSky(skyG,W,H,r,cx,cy)}
 function frame(now){
   const cx=size/2,cy=size/2;
   {const L0=LF();F3.prog=progress;F3.size=size;F3.from=ll(L0);F3.to=dest?ll(dest):null;F3.key=dest?L0[0]+dest[0]:"";F3.spec=plane();F3.pid=plane().id}
@@ -224,6 +256,7 @@ function frame(now){
   }else if(!dragging&&state==="idle"){const r=proj.rotate();proj.rotate([r[0]+.08,r[1],0])}
 
   F3.rot=proj.rotate();F3.R=R;const gl=F3.globeGL&&F3.mode==="globe";
+  skyFrame();
   ctx.clearRect(0,0,size,size);
   let g=ctx.createRadialGradient(cx,cy,R*.97,cx,cy,R*1.16);
   g.addColorStop(0,"rgba(90,170,255,.55)");g.addColorStop(1,"rgba(90,170,255,0)");
@@ -399,7 +432,7 @@ function pick(x,y){
 // gp = [Länge, Breite]; wird auch von der 3D-Ansicht aufgerufen
 function pickGeo(gp){
   const box=$("info");
-  if(!gp||!countries.length||busy())return;
+  if(!gp||!countries.length||busy()||tab!=="flight")return;
   const ft=countries.find(f=>d3.geoContains(f,gp));
   if(!ft){box.style.display="none";return}
   const s=+fromSel.value,pl=plan(s),ac=plane();
@@ -416,11 +449,28 @@ function pickGeo(gp){
 }
 function goTo(i){$("info").style.display="none";if(!busy())ready(A[i])}
 
+// Reiter: Lernflug oder Mondmission; je Reiter zwei Kameraansichten
+let tab="flight";
+const CAMS={flight:[["globe","🌍 Globus"],["chase","🎮 Verfolger"]],moon:[["moon","🌍🌙 Erde & Mond"],["moonchase","🚀 Verfolger"]]};
 function setCam(m){
-  if(m!=="globe"&&!F3.ready){$("sub").textContent="3D-Ansicht nicht verfügbar (three.js nicht geladen – Internet?).";return}
-  F3.mode=m;$("cam").textContent=m==="globe"?"🌍 Globus":"🎮 Verfolger"}
-// Knopf zeigt die aktuelle Ansicht, der Pfeil daneben wechselt zwischen Globus und Verfolger
-$("cam").onclick=$("camN").onclick=()=>setCam(F3.mode==="globe"?"chase":"globe");
+  if(m!=="globe"&&!F3.ready){$(tab==="moon"?"mNext":"sub").textContent="3D-Ansicht nicht verfügbar (three.js nicht geladen – Internet?).";return}
+  F3.mode=m;$("cam").textContent=(CAMS[tab].find(c=>c[0]===m)||CAMS[tab][0])[1]}
+// Knopf zeigt die aktuelle Ansicht, der Pfeil daneben wechselt zur anderen
+$("cam").onclick=$("camN").onclick=()=>{const c=CAMS[tab];setCam(F3.mode===c[0][0]?c[1][0]:c[0][0])};
+function toast(msg){const t=$("toast");t.textContent=msg;t.classList.add("on");clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove("on"),4200)}
+function setTab(t){
+  if(t===tab)return;
+  if(t==="moon"&&(busy()||state==="refuel")){toast("Beende erst deinen Flug ✈");return}
+  if(t==="flight"&&MOON.running()){toast("Pausiere erst die Mondmission 🚀");return}
+  tab=t;$("tabF").classList.toggle("on",t==="flight");$("tabM").classList.toggle("on",t==="moon");
+  $("flightUI").hidden=t!=="flight";$("moonUI").hidden=t!=="moon";$("info").style.display="none";
+  setCam(t==="moon"?"moon":"globe");if(t==="moon"&&F3.mode!=="moon")F3.mode="globe";MOON.ui()}
+$("tabF").onclick=()=>setTab("flight");$("tabM").onclick=()=>setTab("moon");
+// Schnittstellen für die Mondmission
+window.LF_credit=(min,k)=>{stored+=min;kudos+=k;try{localStorage.setItem("lf_min",stored);localStorage.setItem("lf_k",kudos)}catch(e){}stats()};
+window.LF_lock=b=>{$("tabF").disabled=$("tabM").disabled=b};
+window.LF_toast=toast;
+MOON.init();
 updDest();
 </script>
 <script type="module">
@@ -439,8 +489,79 @@ const IMG="https://cdn.jsdelivr.net/npm/three-globe@2.41.12/example/img/",TL=new
 let photo=null;{const i=new Image();i.crossOrigin="anonymous";i.onload=()=>{photo=i};i.src=IMG+"earth-blue-marble.jpg"}
 const relief=TL.load(IMG+"earth-topology.png"),water=TL.load(IMG+"earth-water.png");
 const atmo=new THREE.Mesh(new THREE.SphereGeometry(1.025,64,48),new THREE.MeshBasicMaterial({color:0x5aaaff,transparent:true,opacity:.18,side:THREE.BackSide}));S.add(atmo);
-let stars;{const p=[];for(let i=0;i<900;i++){const v=new THREE.Vector3(Math.random()-.5,Math.random()-.5,Math.random()-.5).normalize().multiplyScalar(30);p.push(v.x,v.y,v.z)}
- const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(p,3));stars=new THREE.Points(g,new THREE.PointsMaterial({color:0xffffff,size:.08}));S.add(stars)}
+cam.far=220;cam.updateProjectionMatrix();
+// Echter Sternenhimmel (erdfestes System wie die Erde): Sterne, Planeten, Sonne; alle 60 s neu berechnet
+const stars=new THREE.Group();S.add(stars);let skyT=0,sunDir=new THREE.Vector3(1,0,0),moonDir=new THREE.Vector3(0,0,1),moonKm=384400;
+const moonMesh=new THREE.Mesh(new THREE.SphereGeometry(1,64,48),new THREE.MeshPhongMaterial({color:0xffffff,shininess:2}));S.add(moonMesh);
+new THREE.TextureLoader().setCrossOrigin("anonymous").load("https://cdn.jsdelivr.net/gh/mrdoob/three.js@r160/examples/textures/planets/moon_1024.jpg",t=>{t.colorSpace=THREE.SRGBColorSpace;moonMesh.material.map=t;moonMesh.material.needsUpdate=true});
+const glowTex=(()=>{const c=document.createElement("canvas");c.width=c.height=128;const g=c.getContext("2d"),r=g.createRadialGradient(64,64,0,64,64,64);r.addColorStop(0,"rgba(255,250,225,1)");r.addColorStop(.15,"rgba(255,230,170,.7)");r.addColorStop(1,"rgba(255,200,120,0)");g.fillStyle=r;g.fillRect(0,0,128,128);return new THREE.CanvasTexture(c)})();
+const sunSprite=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,depthWrite:false}));sunSprite.scale.setScalar(14);S.add(sunSprite);
+function buildSky(){if(!window.HIMMEL)return;const sk=HIMMEL.sky(new Date()),RS=150;
+  while(stars.children.length){const o=stars.children.pop();o.geometry.dispose();o.material.dispose()}
+  const pts=(list,size,color,op)=>{if(!list.length)return;const a=[];list.forEach(p=>{const v=V(p[1],p[0]).multiplyScalar(RS);a.push(v.x,v.y,v.z)});const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(a,3));
+    stars.add(new THREE.Points(g,new THREE.PointsMaterial({color,size,sizeAttenuation:false,transparent:true,opacity:op,depthWrite:false})))};
+  pts(sk.faint.filter(s=>s.mag>4.6).map(s=>s.p),1,0xc8d4ff,.5);pts(sk.faint.filter(s=>s.mag<=4.6).map(s=>s.p),1.4,0xdde6ff,.75);
+  pts(sk.stars.filter(s=>s.mag>1.5).map(s=>s.p),2,0xffffff,.9);pts(sk.stars.filter(s=>s.mag<=1.5).map(s=>s.p),3,0xffffff,1);
+  sk.bodies.forEach(b=>{if(b.sun){sunDir=V(b.p[1],b.p[0]);sunSprite.position.copy(sunDir).multiplyScalar(RS*.95)}else if(b.moon){moonDir=V(b.p[1],b.p[0]);moonKm=b.km}else pts([b.p],b.r*1.4,new THREE.Color(b.c).getHex(),1)});
+  // Mond: Vorderseite (Textur-Länge 0 = +x) zeigt zur Erde
+  moonMesh.quaternion.setFromUnitVectors(new THREE.Vector3(1,0,0),moonDir.clone().negate())}
+const amb=S.children.find(o=>o.isAmbientLight);
+
+// ---------- Mondmission in 3D: Bahn Erde → Mond (Größen und Abstand verkürzt, damit beides ins Bild passt) ----------
+const MD=20,MR=.273*1.6,ML=MR*1.3,MO=window.MOON;
+const missionGrp=new THREE.Group();S.add(missionGrp);let mPath=null,mTrail=null,mKey="",rocket=new THREE.Group(),rStage=-1;missionGrp.add(rocket);
+const rDot=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xff9a5c,depthWrite:false,sizeAttenuation:false}));rDot.scale.setScalar(.05);missionGrp.add(rDot);
+let B=null;
+function mBasis(){const k=V(28.6,-80.6),m=moonDir.clone(),n=new THREE.Vector3().crossVectors(k,m).normalize(),e2=new THREE.Vector3().crossVectors(n,k).normalize();
+  const th=Math.atan2(m.dot(e2),m.dot(k));let aT=th+Math.PI;while(aT-.33<3*Math.PI-Math.PI)aT+=2*Math.PI;while(aT-.33>3*Math.PI+Math.PI)aT-=2*Math.PI;
+  const c=a=>k.clone().multiplyScalar(Math.cos(a)).addScaledVector(e2,Math.sin(a)),u=c(aT),w=k.clone().multiplyScalar(-Math.sin(aT)).addScaledVector(e2,Math.cos(aT));
+  const rp=1.03,ra=MD-ML,e=(ra-rp)/(ra+rp),a=(ra+rp)/2;B={k,m,n,e2,aT,c,u,w,e,a,mc:m.clone().multiplyScalar(MD)}}
+// Position zur Missionszeit g (Sekunden) – Phasen wie bei Apollo 11
+function mPos(g){const P=MO.PH,b=B;
+  if(g<P[0].t){const s=g/P[0].t;return b.c(.33*s*s).multiplyScalar(1+.03*Math.sin(s*Math.PI/2))}
+  if(g<P[1].t){const s=(g-P[0].t)/(P[1].t-P[0].t);return b.c(.33+(b.aT-.33)*s).multiplyScalar(1.03)}
+  if(g<P[3].t){// Übergangsellipse nach dem Kepler-Gesetz: schnell nahe der Erde, langsam nahe dem Mond
+    const f=(g-P[1].t)/(P[3].t-P[1].t),Mn=Math.PI*f;let E=Mn;for(let i=0;i<10;i++)E-=(E-b.e*Math.sin(E)-Mn)/(1-b.e*Math.cos(E));
+    const nu=2*Math.atan(Math.sqrt((1+b.e)/(1-b.e))*Math.tan(E/2)),r=b.a*(1-b.e*Math.cos(E));return b.u.clone().multiplyScalar(r*Math.cos(nu)).addScaledVector(b.w,r*Math.sin(nu))}
+  // Mondumlaufbahn: 13 Umläufe, dann Landeanflug auf die Erd-zugewandte Seite
+  const LD=369190,tot=2*Math.PI*13-.4;let ph,r;
+  if(g<LD){ph=tot*(g-P[3].t)/(LD-P[3].t);r=ML}else{const s=Math.min(1,(g-LD)/(P[4].t-LD));ph=tot+.4*s;r=ML-(ML-MR*1.01)*s}
+  return b.mc.clone().addScaledVector(b.m,-r*Math.cos(ph)).addScaledVector(b.w,-r*Math.sin(ph))}
+function mBuildPath(){mBasis();[mPath,mTrail].forEach(o=>{if(o){missionGrp.remove(o);o.geometry.dispose()}});
+  const pts=[],T=MO.TOTAL,P=MO.PH;const add=(a,z,n)=>{for(let i=0;i<=n;i++)pts.push(mPos(a+(z-a)*i/n))};
+  add(0,P[0].t,30);add(P[0].t,P[1].t,240);add(P[1].t,P[3].t,400);add(P[3].t,T,1400);
+  mPath=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0x8fb4ff,transparent:true,opacity:.35}));missionGrp.add(mPath);
+  mTrail=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0xff9a5c}));mTrail.userData.n=pts.length;mTrail.userData.ts=pts.map((_,i)=>i);missionGrp.add(mTrail);
+  // Zeitpunkt je Bahnpunkt merken, um die Spur bis zur aktuellen Missionszeit zu zeichnen
+  const tl=[];const at=(a,z,n)=>{for(let i=0;i<=n;i++)tl.push(a+(z-a)*i/n)};at(0,P[0].t,30);at(P[0].t,P[1].t,240);at(P[1].t,P[3].t,400);at(P[3].t,T,1400);mTrail.userData.tl=tl}
+// Saturn V als 3D-Körper (Meter, Nase = +Z); je nach Missionszeit ohne abgeworfene Stufen
+function saturn3D(st){const g=new THREE.Group(),Mt=c=>new THREE.MeshStandardMaterial({color:c,roughness:.6,metalness:.15});
+  const prof=[[0,0],[5.05,0],[5.05,67],[3.3,72.6],[3.3,85.7],[1.95,94.2],[1.95,97.9],[.42,101.2],[.38,101.2],[.38,110.6],[0,110.6]];
+  const base=[0,42.1,67,94.2][st],top=st<2?110.6:101.2,pr=[[0,base],[st<3?5.05:1.95,base]].concat(prof.filter(q=>q[1]>base&&q[1]<=top));if(pr[pr.length-1][0]!==0)pr.push([0,pr[pr.length-1][1]]);
+  const body=new THREE.Mesh(new THREE.LatheGeometry(pr.map(q=>new THREE.Vector2(q[0],q[1]-base)),20),Mt(0xf1f2ee));g.add(body);
+  const ring=(y0,y1,r)=>{if(y0<base||y1>top)return;const m=new THREE.Mesh(new THREE.CylinderGeometry(r*1.01,r*1.01,y1-y0,20),Mt(0x16181c));m.position.y=(y0+y1)/2-base;g.add(m)};
+  ring(0,9,5.05);ring(38.6,42.1,5.05);ring(64,65.2,5.05);ring(72.6,77,3.3);if(st>=3){const sm=new THREE.Mesh(new THREE.CylinderGeometry(1.97,1.97,3.7,20),Mt(0xb9bec7));sm.position.y=96.05-base;g.add(sm)}
+  const bell=new THREE.Mesh(new THREE.ConeGeometry(st<1?4.5:st<3?2.2:1.2,st<1?5.8:3,16,1,true),Mt(0x3a3d44));bell.position.y=-(st<1?2.9:1.5);g.add(bell);
+  g.children.forEach(o=>{o.geometry.translate(0,-(top-base)/2,0)});
+  const w=new THREE.Group();w.add(g);g.rotation.x=Math.PI/2;w.scale.setScalar(.25/110.6);return w}
+function setRocket(st){if(st===rStage)return;rStage=st;while(rocket.children.length)rocket.remove(rocket.children[0]);rocket.add(saturn3D(st))}
+const stageOf=g=>g<161?0:g<548?1:g<12243?2:3;
+function moonFrame(chase){
+  if(!B||mKey!==moonDir.toArray().map(x=>x.toFixed(2)).join()){mKey=moonDir.toArray().map(x=>x.toFixed(2)).join();mBuildPath()}
+  moonMesh.position.copy(B.mc);moonMesh.scale.setScalar(MR);
+  const g=MO.get(),p=mPos(g),q=mPos(Math.min(MO.TOTAL,g+60)),q0=mPos(Math.max(0,g-60));
+  let fw=(g>=MO.TOTAL?p.clone().sub(q0):q.clone().sub(p)).normalize();const up=(g>=MO.PH[3].t?p.clone().sub(B.mc):p.clone()).normalize();
+  if(g<MO.PH[0].t){const s=g/MO.PH[0].t;fw=up.clone().lerp(fw,Math.min(1,s*1.6)).normalize()}
+  setRocket(stageOf(g));const rt=new THREE.Vector3().crossVectors(up,fw).normalize(),u2=new THREE.Vector3().crossVectors(fw,rt);
+  rocket.matrixAutoUpdate=false;rocket.matrix.makeBasis(rt,u2,fw).setPosition(p);rocket.matrixWorldNeedsUpdate=true;rDot.position.copy(p);rDot.visible=!chase;
+  const tl=mTrail.userData.tl;let n=0;while(n<tl.length&&tl[n]<=g)n++;mTrail.geometry.setDrawRange(0,Math.max(1,n));
+  let cp,look,cu;
+  if(chase){const o=new THREE.Vector3(0,.05,-.22).applyEuler(new THREE.Euler(orb.pitch,orb.yaw,0,"YXZ")).multiplyScalar(orb.zoom);
+    cp=p.clone().addScaledVector(rt,o.x).addScaledVector(u2,o.y).addScaledVector(fw,o.z);look=p.clone().addScaledVector(fw,.12);cu=u2}
+  else{const tgt=B.m.clone().multiplyScalar(MD*.5),w2=new THREE.Vector3().crossVectors(B.n,B.m),pp=.65+orb.pitch,yy=orb.yaw;
+    const dir=B.n.clone().multiplyScalar(Math.cos(pp)).addScaledVector(w2,Math.sin(pp)*Math.cos(yy)).addScaledVector(B.m,Math.sin(pp)*Math.sin(yy)).normalize();
+    cp=tgt.clone().addScaledVector(dir,22*orb.zoom);look=tgt;cu=B.n.clone().negate()}
+  return {cp,look,cu}}
 // Erdtextur: Satellitenbild (oder ersatzweise Vektorkarte) + Ländergrenzen; wird neu gebaut, wenn Bild oder detailliertere Karte ankommt
 let texKey="";
 function buildTex(){const W=Math.min(4096,R.capabilities.maxTextureSize),H=W/2,c=document.createElement("canvas");c.width=W;c.height=H;const g=c.getContext("2d");
@@ -482,7 +603,7 @@ cv.addEventListener("pointerdown",e=>{try{cv.setPointerCapture(e.pointerId)}catc
 cv.addEventListener("pointermove",e=>{
   const p=ptr.get(e.pointerId);if(!p)return;const dx=e.clientX-p[0],dy=e.clientY-p[1];p[0]=e.clientX;p[1]=e.clientY;moved+=Math.abs(dx)+Math.abs(dy);
   if(ptr.size>=2){const [a,b]=[...ptr.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)orb.zoom=Math.min(4,Math.max(.3,orb.zoom*pinch/d));pinch=d;return}
-  if(F.to){orb.yaw-=dx*.008;orb.pitch=Math.min(1.2,Math.max(-.5,orb.pitch+dy*.006))}
+  if(F.to||F.mode.startsWith("moon")){orb.yaw-=dx*.008;orb.pitch=Math.min(1.2,Math.max(-.5,orb.pitch+dy*.006))}
   else{orb.lon-=dx*.3/orb.zoom;orb.lat=Math.min(80,Math.max(-80,orb.lat+dy*.3/orb.zoom))}});
 const up_=e=>{ptr.delete(e.pointerId);if(ptr.size<2)pinch=0;if(ptr.size)return;cv.style.cursor="grab";
   if(e.type==="pointerup"&&downAt&&moved<6)tap(e);downAt=null};
@@ -510,14 +631,27 @@ function loop(){
   F.globeGL=globe&&!!photo&&texKey[0]==="p";
   if(globe&&!F.globeGL){cv.style.display="none";lastMode="globe";return}
   cv.style.display="block";cv.style.zIndex=globe?1:3;
-  [P,mFrom,mTo,atmo,stars].forEach(o=>o.visible=!globe);if(line)line.visible=!globe;
+  const moonMode=F.mode==="moon"||F.mode==="moonchase",flight=!globe&&!moonMode;
+  if(performance.now()-skyT>60000||!skyT){skyT=performance.now();buildSky()}
+  [P,mFrom,mTo].forEach(o=>o.visible=flight);if(line)line.visible=flight;
+  [atmo,stars,sunSprite,moonMesh].forEach(o=>o.visible=!globe);missionGrp.visible=moonMode;
+  amb.intensity=globe?.85:.5;
+  if(moonMode){
+    // Licht von der echten Sonne
+    sun.position.copy(sunDir).multiplyScalar(10);R.setClearColor(0x02030a,1);
+    if(lastMode!==F.mode)resetOrb();
+    const c=moonFrame(F.mode==="moonchase");
+    if(lastMode!==F.mode)cam.position.copy(c.cp);else cam.position.lerp(c.cp,.2);
+    lastMode=F.mode;cam.up.copy(c.cu);cam.lookAt(c.look);R.render(S,cam);return}
+  // Lernflug-Verfolger: Mond am echten Himmel (dreifach vergrößert), Sonne als Lichtquelle
+  moonMesh.position.copy(moonDir).multiplyScalar(60);moonMesh.scale.setScalar(60*1737/moonKm*3);
   if(globe){
     const h=sz/2/F.R,r=F.rot;ocam.left=ocam.bottom=-h;ocam.right=ocam.top=h;ocam.updateProjectionMatrix();
     ocam.position.copy(V(-r[1],-r[0]).multiplyScalar(3));ocam.up.set(0,1,0);ocam.lookAt(0,0,0);ocam.updateMatrixWorld();
     // Licht kommt von vorn oben links, wie der Glanz der 2D-Ebene
     sun.position.copy(ocam.position).add(new THREE.Vector3(-1.2,1.2,0).applyQuaternion(ocam.quaternion));
     R.setClearColor(0,0);R.render(S,ocam);lastMode="globe";return}
-  sun.position.set(3,2,4);R.setClearColor(0x05070f,1);
+  sun.position.copy(sunDir).multiplyScalar(10);R.setClearColor(0x02030a,1);
   if(F.key!==key){key=F.key;setRoute();resetOrb()}
   if(lastMode!==F.mode)resetOrb();
   if(F.pid!==pk){pk=F.pid;setModel(F.spec)}
