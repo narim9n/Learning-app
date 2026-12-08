@@ -1,61 +1,63 @@
 # ✈ Lernflug
 
-**Lerntimer als Weltreise:** Du wählst ein Flugzeug und ein Ziel, und die echte Flugzeit ist deine Lernzeit. Während du lernst, fliegt dein Flugzeug live über einen 3D-Globus. Für Ausdauernde gibt es die **Mondmission mit der Saturn V**, mit den echten Zeiten von Apollo 11.
+**A study timer disguised as a trip around the world:** pick an aircraft and a destination, and the real flight time becomes your study time. While you study, your plane flies live across a 3D globe. If you want a real challenge, take on the **Moon mission with the Saturn V**, which uses the actual Apollo 11 timeline.
 
-**▶ App öffnen: https://narim9n.github.io/Learning-app/**
+**▶ Open the app: https://narim9n.github.io/Learning-app/**
 
 ![Lernflug](docs/screenshot.png)
 
-## Funktionen
+> The app's interface is in German.
 
-**Lernflug**
-- **Ziel:** Würfle ein Zufallsziel, wähle es aus der Liste oder tippe ein Land auf dem Globus an. Es gibt etwa 140 echte Flughäfen weltweit.
-- **Flugzeuge:** Acht echte Typen mit echtem Reisetempo und echter Reichweite, von der Cessna 172 über A320, 787 und A380 bis zur Concorde. Mit der Concorde kommst du schneller an, lernst also kürzer.
-- **Tankstopps:** Ist ein Ziel zu weit für das Flugzeug, plant die App die Route automatisch mit Zwischenlandungen.
-- **Start und Landung:** Beides siehst du als Animation in der Seitenansicht.
-- **Kudos und Ränge:** Für jede 10 Minuten Lernzeit gibt es 1 Kudo. Die Ränge reichen vom Passagier bis zur Fluglegende.
+## Features
 
-**Mondmission 🚀**
-- **Rakete:** Die Saturn V mit echten Maßen startet von der echten Startrampe LC-39A im Kennedy Space Center.
-- **Echte Zeiten:** Die fünf Phasen folgen dem Ablauf von Apollo 11, insgesamt **102 Std. 45 Min.** vom Start bis zur Landung von „Eagle“.
-- **In Etappen:** Die Missionsuhr läuft nur, während du lernst. Du kannst jederzeit pausieren, und der Stand bleibt gespeichert.
-- **Animationen:** Startszene, 3D-Flug von der Erde zum Mond mit Stufentrennungen und die Mondlandung.
+**Study flights**
+- **Destination:** roll a random destination, pick one from the list or tap a country on the globe. There are about 140 real airports worldwide.
+- **Aircraft:** eight real types with their real cruise speed and range, from the Cessna 172 via the A320, 787 and A380 to the Concorde. The Concorde gets you there faster, which means less study time.
+- **Fuel stops:** if a destination is out of range, the route is planned automatically with stopovers.
+- **Takeoff and landing:** both play as an animated side view.
+- **Kudos and ranks:** you earn 1 kudo for every 10 minutes of study. Ranks go from passenger to flight legend.
 
-**Weltall zur echten Uhrzeit 🌌**
-- **Himmel:** Im Hintergrund siehst du den echten Sternenhimmel mit Sternbildern und Milchstraße.
-- **Sonne, Mond und Planeten** stehen dort, wo sie gerade wirklich sind. Der Mond zeigt dazu seine aktuelle Phase.
+**Moon mission 🚀**
+- **Rocket:** the Saturn V, built to its real dimensions, lifts off from the real launch pad LC-39A at Kennedy Space Center.
+- **Real timeline:** the five phases follow Apollo 11, with **102 h 45 min** in total from liftoff to the landing of the lunar module "Eagle".
+- **In stages:** the mission clock only runs while you study. You can pause at any time, and your progress is saved.
+- **Animations:** launch sequence, a 3D flight from Earth to the Moon with stage separations, and the Moon landing.
 
-**Ansichten**
-- **🌍 Globus:** NASA-Satellitenbild der Erde. Du kannst ihn drehen.
-- **🎮 Verfolger:** 3D-Kamera hinter dem Flugzeug oder der Rakete.
-- Die App läuft auf **iPhone, iPad und PC**. Auf iPad und PC steht die Erde links und die Bedienung rechts.
+**Space in real time 🌌**
+- **Sky:** the background shows the real night sky, with constellations and the Milky Way.
+- **Sun, Moon and planets** are where they actually are right now. The Moon also shows its current phase.
 
-## Auf iPhone oder iPad installieren
+**Views**
+- **🌍 Globe:** NASA satellite imagery of the Earth. You can spin it.
+- **🎮 Chase:** a 3D camera following the plane or the rocket.
+- The app runs on **iPhone, iPad and desktop**. On iPad and desktop, the globe is on the left and the controls are on the right.
 
-1. Öffne die App in **Safari**.
-2. Tippe auf **Teilen** und dann auf **„Zum Home-Bildschirm“**.
-3. Lernflug startet dann im Vollbild wie eine App, mit eigenem Symbol.
+## Install on iPhone or iPad
 
-## Dateien
+1. Open the app in **Safari**.
+2. Tap **Share**, then **"Add to Home Screen"**.
+3. Lernflug then opens full screen like a native app, with its own icon.
 
-| Datei | Inhalt |
+## Files
+
+| File | Contents |
 |---|---|
-| `index.html` | App: Globus, Flüge, Bedienung, 3D-Ansichten |
-| `himmel.js` | Himmelsberechnung: Sterne, Sonne, Mond, Planeten |
-| `mond.js` | Mondmission: Phasen, Missionsuhr, Start- und Landeszene |
-| `icon.png` | Symbol für den Home-Bildschirm |
-| `models/` | Platz für echte 3D-Flugzeugmodelle (siehe `models/README.txt`) |
+| `index.html` | The app: globe, flights, controls, 3D views |
+| `himmel.js` | Sky calculations: stars, Sun, Moon, planets |
+| `mond.js` | Moon mission: phases, mission clock, launch and landing scenes |
+| `icon.png` | Home screen icon |
+| `models/` | Optional real 3D aircraft models (see `models/README.txt`) |
 
-Der Lernstand (Lernzeit, Kudos, Missionsstand) wird nur im Browser deines Geräts gespeichert.
+Your progress (study time, kudos, mission state) is stored only in your device's browser.
 
-## Datenquellen
+## Data sources
 
-- **Ländergrenzen:** [Natural Earth](https://www.naturalearthdata.com/) über [world-atlas](https://github.com/topojson/world-atlas)
-- **Erdbild:** NASA Blue Marble, mit Relief und Wasserkarte aus [three-globe](https://github.com/vasturiano/three-globe)
-- **Mondtextur:** aus den Beispielen von [three.js](https://threejs.org/)
-- **Planetenbahnen:** Näherungs-Bahnelemente des NASA JPL
-- **Mondposition:** vereinfachte Formel nach Jean Meeus
-- **Missionszeiten:** NASA-Missionsbericht zu Apollo 11
-- **Bibliotheken:** [three.js](https://threejs.org/), [d3](https://d3js.org/), [topojson-client](https://github.com/topojson/topojson-client)
+- **Country borders:** [Natural Earth](https://www.naturalearthdata.com/) via [world-atlas](https://github.com/topojson/world-atlas)
+- **Earth imagery:** NASA Blue Marble, with relief and water maps from [three-globe](https://github.com/vasturiano/three-globe)
+- **Moon texture:** from the [three.js](https://threejs.org/) examples
+- **Planet orbits:** approximate orbital elements from NASA JPL
+- **Moon position:** simplified formula after Jean Meeus
+- **Mission timeline:** NASA's Apollo 11 mission report
+- **Libraries:** [three.js](https://threejs.org/), [d3](https://d3js.org/), [topojson-client](https://github.com/topojson/topojson-client)
 
-Flugzeug- und Raketenmaße sowie Reisetempo sind gerundet. Die 3D-Ansicht der Mondmission ist nicht maßstabsgetreu, damit Erde und Mond zusammen ins Bild passen.
+Aircraft and rocket dimensions and cruise speeds are rounded. The 3D view of the Moon mission is not to scale, so that the Earth and the Moon fit on screen together.
