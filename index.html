@@ -13,6 +13,10 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.7;bac
 h1{font-size:20px;margin:4px 0 0;letter-spacing:3px;font-weight:600;text-transform:uppercase;position:relative}
 #c{touch-action:none;cursor:grab;margin:4px 0;position:relative}
 #stage{position:relative}#sc{position:absolute;left:0;top:4px;display:none;transition:opacity .6s;cursor:pointer;border-radius:18px}
+#c3{position:absolute;left:0;top:4px;display:none;border-radius:18px}
+#info{position:absolute;left:6px;right:6px;bottom:10px;background:rgba(8,12,26,.92);border:1px solid rgba(255,255,255,.15);border-radius:14px;padding:10px 12px;font-size:13px;display:none;line-height:1.5}
+#info button{padding:8px;margin-top:6px;font-size:13px;width:100%;text-align:left}
+button.on{background:rgba(255,122,77,.25);border-color:#ff7a4d}
 .panel{width:100%;max-width:560px;background:rgba(255,255,255,.06);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.1);border-radius:20px;padding:16px;position:relative}
 .route{text-align:center;font-size:18px;min-height:26px}
 .time{text-align:center;font-size:48px;font-weight:200;font-variant-numeric:tabular-nums;margin:4px 0;letter-spacing:1px}
@@ -40,8 +44,9 @@ select option{color:#000}
 </head>
 <body>
 <h1>✈ Lernflug</h1>
-<div id="stage"><canvas id="c"></canvas><canvas id="sc"></canvas></div>
+<div id="stage"><canvas id="c"></canvas><canvas id="c3"></canvas><div id="info"></div><canvas id="sc"></canvas></div>
 <div class="panel">
+  <div class="row" style="margin:0 0 10px"><button id="camG" class="on">🌍 Globus</button><button id="camB">🦅 Vogel</button><button id="camC">🎮 Verfolger</button></div>
   <div class="route" id="route">Wohin geht die Reise?</div>
   <div class="time" id="time">–</div>
   <div class="sub" id="sub">Wähle ein Flugzeug und würfle ein Ziel.</div>
@@ -57,11 +62,13 @@ select option{color:#000}
   <div class="stats" id="stats"></div>
 </div>
 
+<script>window.F3={mode:"globe",prog:0,size:300,ready:false}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
 <script>
 // Flughäfen: IATA|Stadt|Breite|Länge
-const A=("FRA|Frankfurt|50.03|8.57;MUC|München|48.35|11.79;STR|Stuttgart|48.69|9.22;CGN|Köln/Bonn|50.87|7.14;HAM|Hamburg|53.63|9.99;BER|Berlin|52.37|13.50;ZRH|Zürich|47.46|8.55;VIE|Wien|48.11|16.57;PRG|Prag|50.10|14.26;AMS|Amsterdam|52.31|4.76;BRU|Brüssel|50.90|4.48;LUX|Luxemburg|49.63|6.20;CPH|Kopenhagen|55.62|12.65;WAW|Warschau|52.17|20.97;MXP|Mailand|45.63|8.72;BCN|Barcelona|41.30|2.08;DUB|Dublin|53.42|-6.27;LHR|London|51.47|-0.45;CDG|Paris|49.01|2.55;MAD|Madrid|40.47|-3.56;LIS|Lissabon|38.78|-9.13;FCO|Rom|41.80|12.25;ATH|Athen|37.94|23.94;IST|Istanbul|41.26|28.74;KEF|Reykjavik|63.99|-22.62;OSL|Oslo|60.19|11.10;HEL|Helsinki|60.32|24.96;SVO|Moskau|55.97|37.41;CAI|Kairo|30.12|31.41;RAK|Marrakesch|31.61|-8.04;LOS|Lagos|6.58|3.32;ACC|Accra|5.61|-0.17;NBO|Nairobi|-1.32|36.93;ADD|Addis Abeba|8.98|38.80;CPT|Kapstadt|-33.97|18.60;JNB|Johannesburg|-26.14|28.25;TNR|Antananarivo|-18.80|47.48;DXB|Dubai|25.25|55.36;RUH|Riad|24.96|46.70;IKA|Teheran|35.42|51.15;TLV|Tel Aviv|32.01|34.88;DEL|Delhi|28.56|77.10;BOM|Mumbai|19.09|72.87;KTM|Kathmandu|27.70|85.36;CMB|Colombo|7.18|79.88;DAC|Dhaka|23.84|90.40;BKK|Bangkok|13.69|100.75;SIN|Singapur|1.36|103.99;CGK|Jakarta|-6.13|106.66;MNL|Manila|14.51|121.02;HAN|Hanoi|21.22|105.81;HKG|Hongkong|22.31|113.91;PEK|Peking|40.08|116.58;PVG|Shanghai|31.14|121.81;ICN|Seoul|37.46|126.44;HND|Tokio|35.55|139.78;ULN|Ulaanbaatar|47.84|106.77;ALA|Almaty|43.35|77.04;TAS|Taschkent|41.26|69.28;VVO|Wladiwostok|43.40|132.15;YKS|Jakutsk|62.09|129.77;SYD|Sydney|-33.95|151.18;MEL|Melbourne|-37.67|144.84;PER|Perth|-31.94|115.97;DRW|Darwin|-12.41|130.88;AKL|Auckland|-37.01|174.79;SUV|Suva|-18.04|178.56;PPT|Papeete|-17.56|-149.61;HNL|Honolulu|21.32|-157.92;ANC|Anchorage|61.17|-150.00;YVR|Vancouver|49.19|-123.18;LAX|Los Angeles|33.94|-118.41;SFO|San Francisco|37.62|-122.38;DEN|Denver|39.86|-104.67;MEX|Mexiko-Stadt|19.44|-99.07;ORD|Chicago|41.98|-87.90;YYZ|Toronto|43.68|-79.63;JFK|New York|40.64|-73.78;MIA|Miami|25.79|-80.29;HAV|Havanna|22.99|-82.41;PTY|Panama-Stadt|9.07|-79.38;BOG|Bogotá|4.70|-74.14;UIO|Quito|-0.13|-78.36;LIM|Lima|-12.02|-77.11;LPB|La Paz|-16.51|-68.19;SCL|Santiago|-33.39|-70.79;EZE|Buenos Aires|-34.82|-58.54;GIG|Rio de Janeiro|-22.81|-43.25;MAO|Manaus|-3.04|-60.05;GOH|Nuuk|64.19|-51.68;LYR|Longyearbyen|78.25|15.47").split(";").map(s=>{const p=s.split("|");return [p[0],p[1],+p[2],+p[3]]}).sort((a,b)=>a[1].localeCompare(b[1],"de"));
+const A=("FRA|Frankfurt|50.03|8.57;MUC|München|48.35|11.79;STR|Stuttgart|48.69|9.22;CGN|Köln/Bonn|50.87|7.14;HAM|Hamburg|53.63|9.99;BER|Berlin|52.37|13.50;ZRH|Zürich|47.46|8.55;VIE|Wien|48.11|16.57;PRG|Prag|50.10|14.26;AMS|Amsterdam|52.31|4.76;BRU|Brüssel|50.90|4.48;LUX|Luxemburg|49.63|6.20;CPH|Kopenhagen|55.62|12.65;WAW|Warschau|52.17|20.97;MXP|Mailand|45.63|8.72;BCN|Barcelona|41.30|2.08;DUB|Dublin|53.42|-6.27;LHR|London|51.47|-0.45;CDG|Paris|49.01|2.55;MAD|Madrid|40.47|-3.56;LIS|Lissabon|38.78|-9.13;FCO|Rom|41.80|12.25;ATH|Athen|37.94|23.94;IST|Istanbul|41.26|28.74;KEF|Reykjavik|63.99|-22.62;OSL|Oslo|60.19|11.10;HEL|Helsinki|60.32|24.96;SVO|Moskau|55.97|37.41;CAI|Kairo|30.12|31.41;RAK|Marrakesch|31.61|-8.04;LOS|Lagos|6.58|3.32;ACC|Accra|5.61|-0.17;NBO|Nairobi|-1.32|36.93;ADD|Addis Abeba|8.98|38.80;CPT|Kapstadt|-33.97|18.60;JNB|Johannesburg|-26.14|28.25;TNR|Antananarivo|-18.80|47.48;DXB|Dubai|25.25|55.36;RUH|Riad|24.96|46.70;IKA|Teheran|35.42|51.15;TLV|Tel Aviv|32.01|34.88;DEL|Delhi|28.56|77.10;BOM|Mumbai|19.09|72.87;KTM|Kathmandu|27.70|85.36;CMB|Colombo|7.18|79.88;DAC|Dhaka|23.84|90.40;BKK|Bangkok|13.69|100.75;SIN|Singapur|1.36|103.99;CGK|Jakarta|-6.13|106.66;MNL|Manila|14.51|121.02;HAN|Hanoi|21.22|105.81;HKG|Hongkong|22.31|113.91;PEK|Peking|40.08|116.58;PVG|Shanghai|31.14|121.81;ICN|Seoul|37.46|126.44;HND|Tokio|35.55|139.78;ULN|Ulaanbaatar|47.84|106.77;ALA|Almaty|43.35|77.04;TAS|Taschkent|41.26|69.28;VVO|Wladiwostok|43.40|132.15;YKS|Jakutsk|62.09|129.77;SYD|Sydney|-33.95|151.18;MEL|Melbourne|-37.67|144.84;PER|Perth|-31.94|115.97;DRW|Darwin|-12.41|130.88;AKL|Auckland|-37.01|174.79;SUV|Suva|-18.04|178.56;PPT|Papeete|-17.56|-149.61;HNL|Honolulu|21.32|-157.92;ANC|Anchorage|61.17|-150.00;YVR|Vancouver|49.19|-123.18;LAX|Los Angeles|33.94|-118.41;SFO|San Francisco|37.62|-122.38;DEN|Denver|39.86|-104.67;MEX|Mexiko-Stadt|19.44|-99.07;ORD|Chicago|41.98|-87.90;YYZ|Toronto|43.68|-79.63;JFK|New York|40.64|-73.78;MIA|Miami|25.79|-80.29;HAV|Havanna|22.99|-82.41;PTY|Panama-Stadt|9.07|-79.38;BOG|Bogotá|4.70|-74.14;UIO|Quito|-0.13|-78.36;LIM|Lima|-12.02|-77.11;LPB|La Paz|-16.51|-68.19;SCL|Santiago|-33.39|-70.79;EZE|Buenos Aires|-34.82|-58.54;GIG|Rio de Janeiro|-22.81|-43.25;MAO|Manaus|-3.04|-60.05;GOH|Nuuk|64.19|-51.68;LYR|Longyearbyen|78.25|15.47;MAN|Manchester|53.35|-2.27;EDI|Edinburgh|55.95|-3.37;BUD|Budapest|47.44|19.26;OTP|Bukarest|44.57|26.08;SOF|Sofia|42.70|23.41;BEG|Belgrad|44.82|20.31;ZAG|Zagreb|45.74|16.07;KBP|Kiew|50.35|30.90;RIX|Riga|56.92|23.97;ARN|Stockholm|59.65|17.93;NCE|Nizza|43.66|7.22;ALG|Algier|36.69|3.21;TUN|Tunis|36.85|10.23;DKR|Dakar|14.74|-17.49;KGL|Kigali|-1.97|30.14;LUN|Lusaka|-15.33|28.45;WDH|Windhuk|-22.48|17.46;ISB|Islamabad|33.55|72.83;KHI|Karatschi|24.91|67.16;KUL|Kuala Lumpur|2.75|101.71;TPE|Taipeh|25.08|121.23;DOH|Doha|25.27|51.61;AMM|Amman|31.72|35.99;TBS|Tiflis|41.67|44.95;SJO|San José|9.99|-84.21;GUA|Guatemala-Stadt|14.58|-90.53;CCS|Caracas|10.60|-66.99;MVD|Montevideo|-34.84|-56.03;ASU|Asunción|-25.24|-57.52;SEA|Seattle|47.45|-122.31;ATL|Atlanta|33.64|-84.43;DFW|Dallas|32.90|-97.04;YUL|Montreal|45.47|-73.74;DPS|Bali|-8.75|115.17;MLE|Malé|4.19|73.53;MRU|Mauritius|-20.43|57.68;NOU|Nouméa|-22.01|166.21;GRU|São Paulo|-23.43|-46.47").split(";").map(s=>{const p=s.split("|");return [p[0],p[1],+p[2],+p[3]]}).sort((a,b)=>a[1].localeCompare(b[1],"de"));
 
 // Flugzeuge (Reisegeschwindigkeit km/h, Reichweite km, Maße in Metern, Draufsicht)
 // d = Abstand von der Nase; ch/tc = Flügeltiefe innen/außen; sw = Pfeilung; td/ts/tt = Leitwerk; e = Triebwerke [d,y,Länge]
@@ -87,7 +94,7 @@ function drawAC(g,a,s){
 }
 
 const EX=[{th:2.7,hw:1,pd:1.9,fx:1,liv:"#c0392b"},{th:7.7,hw:1,pd:3.9,liv:"#1f4fa3"},{th:11.8,liv:"#1f6fe0"},{th:12.5,liv:"#f2b705"},{th:17,liv:"#0b3d91"},{th:19.4,liv:"#c8102e"},{th:24.1,liv:"#00205b"},{th:12.2,liv:"#1a3c8f"}];
-AC.forEach((a,i)=>Object.assign(a,EX[i]));
+AC.forEach((a,i)=>Object.assign(a,EX[i],{id:["cessna172","atr72","a320","b737","b787","b747","a380","concorde"][i]}));
 const mainX=a=>a.L/2-a.d-a.ch*.55;
 // Seitenansicht in Metern: Nase rechts, y nach oben, Boden bei y=0
 function drawSide(g,a,gu){
@@ -112,7 +119,7 @@ const $=i=>document.getElementById(i);
 const cv=$("c"),ctx=cv.getContext("2d");
 const proj=d3.geoOrthographic().clipAngle(90).rotate([-8.57,-45]);
 const path=d3.geoPath(proj,ctx),grat=d3.geoGraticule10();
-let land=null,borders=null,size=300,R=140,tween=null,dragging=false;
+let land=null,borders=null,countries=[],sx=0,sy=0,size=300,R=140,tween=null,dragging=false;
 
 const fromSel=$("from"),acSel=$("ac");
 A.forEach((c,i)=>{const o=document.createElement("option");o.value=i;o.textContent=c[0]+" · "+c[1];fromSel.appendChild(o)});
@@ -139,9 +146,13 @@ function preview(){
 preview();
 
 let state="idle",dest=null,total=0,startAt=0,endAt=0,landedAt=0,progress=0,iv2=null;
+let trip=null,iv3=null;const LF=()=>trip?A[trip.path[trip.leg]]:A[fromSel.value];
 let stored=0,flights=0;
 try{stored=parseFloat(localStorage.getItem("lf_min"))||0;flights=parseInt(localStorage.getItem("lf_n"))||0}catch(e){}
-const stats=()=>{$("stats").textContent="Bisher gelernt: "+fmt(stored)+"  ·  "+flights+" Flüge"};stats();
+let kudos=0;try{kudos=parseInt(localStorage.getItem("lf_k"))||0}catch(e){}
+const rank=k=>k>=1500?"Fluglegende":k>=600?"Flugkapitän":k>=200?"Kapitän":k>=60?"Co-Pilot":"Passagier";
+const kudosFor=m=>Math.max(1,Math.round(m/10));
+const stats=()=>{$("stats").textContent="Gelernt: "+fmt(stored)+" · "+flights+" Flüge · ⭐ "+kudos+" Kudos · "+rank(kudos)};stats();
 
 function resize(){
   size=Math.min(innerWidth-24,560);const dpr=window.devicePixelRatio||1;
@@ -152,23 +163,24 @@ addEventListener("resize",resize);resize();
 
 d3.json("https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-110m.json").then(w=>{
   land=topojson.feature(w,w.objects.land);
-  borders=topojson.mesh(w,w.objects.countries,(a,b)=>a!==b);
+  borders=topojson.mesh(w,w.objects.countries,(a,b)=>a!==b);countries=topojson.feature(w,w.objects.countries).features;window.__land=land;window.__borders=borders;
 }).catch(()=>{$("sub").textContent="Weltkarte konnte nicht geladen werden (Internet?)."});
 
-d3.select(cv).call(d3.drag().on("start",()=>{dragging=true;tween=null}).on("drag",e=>{
+d3.select(cv).call(d3.drag().container(cv).on("start",e=>{dragging=true;tween=null;sx=e.x;sy=e.y}).on("drag",e=>{
   const r=proj.rotate(),k=.4*(140/R);
   proj.rotate([r[0]+e.dx*k,Math.max(-80,Math.min(80,r[1]-e.dy*k)),0]);
-}).on("end",()=>{dragging=false}));
+}).on("end",e=>{dragging=false;if(Math.hypot(e.x-sx,e.y-sy)<5)pick(e.x,e.y)}));
 
 function turnTo(lon,lat,ms){
   const r0=proj.rotate();
   tween={t0:performance.now(),ms,r0,dl:((-lon-r0[0]+540)%360)-180,lat0:r0[1],dlat:-lat-r0[1]};
 }
-const cur=t=>d3.geoInterpolate(ll(A[fromSel.value]),ll(dest))(t);
+const cur=t=>d3.geoInterpolate(ll(LF()),ll(dest))(t);
 function label(q,t){ctx.font="600 12px system-ui,sans-serif";ctx.textAlign="left";ctx.shadowColor="#000";ctx.shadowBlur=4;ctx.fillStyle="#fff";ctx.fillText(t,q[0]+8,q[1]-8);ctx.shadowBlur=0}
 
 function frame(now){
   const cx=size/2,cy=size/2;
+  {const L0=LF();F3.prog=progress;F3.size=size;F3.from=ll(L0);F3.to=dest?ll(dest):null;F3.key=dest?L0[0]+dest[0]:"";F3.spec=plane();F3.pid=plane().id}
   if(tween){
     const t=Math.min(1,(now-tween.t0)/tween.ms),e=ease(t);
     proj.rotate([tween.r0[0]+tween.dl*e,tween.lat0+tween.dlat*e,0]);if(t>=1)tween=null;
@@ -194,8 +206,11 @@ function frame(now){
   g.addColorStop(0,"rgba(255,255,255,.12)");g.addColorStop(.6,"rgba(0,0,0,0)");g.addColorStop(1,"rgba(0,0,10,.5)");
   ctx.fillStyle=g;ctx.beginPath();path({type:"Sphere"});ctx.fill();
 
-  const f=A[fromSel.value],a=ll(f),vis=c=>d3.geoDistance(c,[-proj.rotate()[0],-proj.rotate()[1]])<Math.PI/2;
+  const f=LF(),a=ll(f),vis=c=>d3.geoDistance(c,[-proj.rotate()[0],-proj.rotate()[1]])<Math.PI/2;
   if(vis(a)){const q=proj(a);ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(q[0],q[1],3.5,0,7);ctx.fill();label(q,f[0])}
+  if(trip)for(let k=0;k<trip.path.length-1;k++){if(k===trip.leg)continue;const e=ll(A[trip.path[k+1]]);
+    ctx.lineWidth=1;ctx.setLineDash([2,4]);ctx.strokeStyle="rgba(255,255,255,.3)";ctx.beginPath();path({type:"LineString",coordinates:[ll(A[trip.path[k]]),e]});ctx.stroke();ctx.setLineDash([]);
+    if(vis(e)){const q=proj(e);ctx.fillStyle="#ffd37a";ctx.beginPath();ctx.arc(q[0],q[1],2.5,0,7);ctx.fill()}}
   if(dest){
     const b=ll(dest);
     ctx.lineWidth=1.4;ctx.setLineDash([4,5]);ctx.lineDashOffset=-now/60;
@@ -221,14 +236,18 @@ function frame(now){
 }
 requestAnimationFrame(frame);
 
-function reset(msg){dest=null;destSel.value="";state="idle";$("go").disabled=true;$("route").textContent="Wohin geht die Reise?";$("time").textContent="–";$("bar").style.width="0";$("sub").textContent=msg}
+// Routenplanung: kürzeste Zeit, Tanken (30 Min. Zuschlag) wenn die Reichweite nicht reicht
+function plan(s){const ac=plane(),n=A.length,D=Array(n).fill(1e9),P=Array(n).fill(-1),vs=Array(n).fill(0);D[s]=0;
+  for(let it=0;it<n;it++){let u=-1;for(let i=0;i<n;i++)if(!vs[i]&&(u<0||D[i]<D[u]))u=i;if(u<0||D[u]>=1e9)break;vs[u]=1;
+    for(let v=0;v<n;v++){if(v===u||vs[v])continue;const d=km(A[u],A[v]);if(d>=80&&d<=ac.r){const w=D[u]+d/ac.v*60+ac.o+30;if(w<D[v]){D[v]=w;P[v]=u}}}}
+  return {D,P}}
+function pth(pl,t){if(pl.D[t]>=1e9)return null;const p=[];for(let x=t;x>=0;x=pl.P[x])p.unshift(x);return p.length<=9?p:null}
+const legMin=(p,k)=>mins(A[p[k]],A[p[k+1]]);
+const tripMin=p=>p.slice(1).reduce((a,_,k)=>a+legMin(p,k),0);
+const kudosTrip=p=>p.slice(1).reduce((a,_,k)=>a+kudosFor(legMin(p,k)),0);
+function reset(msg){trip=null;dest=null;destSel.value="";state="idle";$("go").disabled=true;$("route").textContent="Wohin geht die Reise?";$("time").textContent="–";$("bar").style.width="0";$("sub").textContent=msg}
 fromSel.onchange=()=>{if(state==="flying")return;updDest();const f=A[fromSel.value];turnTo(f[3],f[2],1000);reset("Abflug in "+f[1]+" – würfle ein Ziel.")};
-acSel.onchange=()=>{
-  preview();updDest();if(state!=="ready")return;
-  const f=A[fromSel.value];
-  if(km(f,dest)>plane().r){reset("Zu weit für dieses Flugzeug – würfle neu.");return}
-  total=mins(f,dest);$("time").textContent=fmt(total);$("sub").textContent=plane().n+": "+fmt(total)+" Lernzeit.";
-};
+acSel.onchange=()=>{preview();updDest();if(state==="ready"&&trip)ready(A[trip.path[trip.path.length-1]])};
 $("loc").onclick=()=>{
   if(state==="flying"||!navigator.geolocation){$("sub").textContent="Standort nicht verfügbar.";return}
   navigator.geolocation.getCurrentPosition(p=>{
@@ -241,7 +260,7 @@ $("loc").onclick=()=>{
 $("rnd").onclick=()=>{
   if(busy())return;
   const f=A[fromSel.value],mx=parseFloat($("max").value)*60,ac=plane();
-  const ok=A.filter(c=>{const d=km(f,c);return c!==f&&d>=80&&d<=ac.r&&mins(f,c)<=mx});
+  const pl=plan(+fromSel.value),ok=A.filter((c,i)=>{const p=i===+fromSel.value?null:pth(pl,i);return p&&km(f,c)>=80&&tripMin(p)<=mx});
   if(!ok.length){$("sub").textContent="Kein Ziel in Reichweite – anderes Flugzeug oder mehr Zeit wählen.";return}
   state="rolling";tween=null;$("go").disabled=true;$("rnd").disabled=true;dest=null;$("bar").style.width="0";
   $("sub").textContent="Ziel wird ausgewürfelt …";
@@ -251,14 +270,17 @@ $("rnd").onclick=()=>{
 
 const busy=()=>["flying","rolling","takeoff","landing"].includes(state);
 function ready(c){
-  const f=A[fromSel.value],ac=plane();dest=c;total=mins(f,c);progress=0;destSel.value=A.indexOf(c);
-  const m=d3.geoInterpolate(ll(f),ll(c))(.5);turnTo(m[0],m[1],1500);
+  const s=+fromSel.value,ci=A.indexOf(c),ac=plane(),p=ci===s?null:pth(plan(s),ci);
+  if(!p){$("sub").textContent="Mit der "+ac.n+" nicht erreichbar.";destSel.value="";return}
+  trip={path:p,leg:0};dest=A[p[1]];total=mins(A[s],dest);progress=0;destSel.value=ci;
+  const m=d3.geoInterpolate(ll(A[s]),ll(dest))(.5);turnTo(m[0],m[1],1500);
   state="ready";$("rnd").disabled=false;$("go").disabled=false;$("go").textContent="Abflug";
-  $("route").textContent=f[0]+" "+f[1]+" → "+c[0]+" "+c[1];$("route").classList.remove("pop");void $("route").offsetWidth;$("route").classList.add("pop");
-  $("time").textContent=fmt(total);$("sub").textContent=ac.n+": "+Math.round(km(f,c)).toLocaleString("de")+" km – das ist deine Lernzeit.";
+  $("route").textContent=p.map(i=>A[i][0]).join(" → ");$("route").classList.remove("pop");void $("route").offsetWidth;$("route").classList.add("pop");
+  $("time").textContent=fmt(total);
+  $("sub").textContent=ac.n+" · "+(p.length>2?"Etappe 1/"+(p.length-1)+" ("+(p.length-2)+"× Tanken) · gesamt "+fmt(tripMin(p)):"Direktflug")+" · ⭐ "+kudosTrip(p)+" Kudos";
 }
 destSel.onchange=()=>{if(busy()||!destSel.value)return;ready(A[destSel.value])};
-function updDest(){const f=A[fromSel.value],ac=plane();[...destSel.options].forEach(o=>{if(o.value==="")return;const c=A[o.value],d=km(f,c);o.disabled=c===f||d>ac.r||d<80;o.textContent=c[0]+" · "+c[1]+(o.disabled?"":" – "+fmt(mins(f,c)))})}
+function updDest(){const s=+fromSel.value,pl=plan(s);[...destSel.options].forEach(o=>{if(o.value==="")return;const i=+o.value,p=i===s?null:pth(pl,i);o.disabled=!p||km(A[s],A[i])<80;o.textContent=A[i][0]+" · "+A[i][1]+(o.disabled?"":" – "+fmt(tripMin(p))+(p.length>2?" · "+(p.length-2)+"× Tanken":""))})}
 
 const lock=b=>{fromSel.disabled=acSel.disabled=destSel.disabled=$("max").disabled=$("loc").disabled=b};
 
@@ -266,7 +288,7 @@ const lock=b=>{fromSel.disabled=acSel.disabled=destSel.disabled=$("max").disable
 function scene(kind){return new Promise(res=>{
   const a=plane(),sc=$("sc"),g=sc.getContext("2d"),dpr=window.devicePixelRatio||1,W=size,H=size,land=kind==="land",t0=performance.now();
   const s=W*.62/Math.max(a.L,26),gy=H*.7,vr=a.v>1500?95:a.v>700?75:a.v>400?55:30,rise=H*.33,xm=mainX(a);
-  const f=A[fromSel.value],txt=land?"Landeanflug · "+dest[0]:"Startfreigabe · "+f[0]+" → "+dest[0];
+  const f=LF(),txt=land?"Landeanflug · "+dest[0]:"Startfreigabe · "+f[0]+" → "+dest[0];
   let done=false,dist=0,last=t0;
   const fin=()=>{if(done)return;done=true;sc.style.opacity=0;setTimeout(()=>{sc.style.display="none"},600);res()};
   sc.style.display="block";sc.style.opacity=1;sc.onclick=fin;
@@ -301,7 +323,7 @@ function scene(kind){return new Promise(res=>{
 
 function begin(){
   state="flying";startAt=Date.now();endAt=startAt+total*60000;progress=0;
-  $("go").textContent="Abbrechen";$("go").disabled=false;$("sub").textContent="Im Flug – bleib fokussiert ✈";
+  $("go").textContent="Abbrechen";$("go").disabled=false;$("sub").textContent="Etappe "+(trip.leg+1)+"/"+(trip.path.length-1)+" · bleib fokussiert ✈";
   iv2=setInterval(()=>{
     progress=Math.min(1,(Date.now()-startAt)/(endAt-startAt));
     $("time").textContent=clock((endAt-Date.now())/1000);$("bar").style.width=progress*100+"%";
@@ -309,21 +331,119 @@ function begin(){
   },250);
 }
 function landed(){
-  state="landed";landedAt=performance.now();stored+=total;flights++;lock(false);
-  try{localStorage.setItem("lf_min",stored);localStorage.setItem("lf_n",flights)}catch(e){}
-  stats();$("time").textContent="Gelandet! 🛬";$("time").classList.add("pop");
-  $("sub").textContent="Willkommen in "+dest[1]+" – "+fmt(total)+" gelernt.";
-  $("go").textContent="Abflug";$("go").disabled=true;$("rnd").disabled=false;
-  setTimeout(()=>$("time").classList.remove("pop"),600);
+  state="landed";landedAt=performance.now();stored+=total;flights++;const k=kudosFor(total);kudos+=k;lock(false);
+  try{localStorage.setItem("lf_min",stored);localStorage.setItem("lf_n",flights);localStorage.setItem("lf_k",kudos)}catch(e){}
+  stats();$("time").classList.add("pop");setTimeout(()=>$("time").classList.remove("pop"),600);$("rnd").disabled=false;
+  if(trip&&trip.leg<trip.path.length-2){
+    state="refuel";lock(true);$("rnd").disabled=true;$("go").disabled=false;$("go").textContent="⛽ Weiter nach "+A[trip.path[trip.leg+2]][0];
+    let r=300;$("time").textContent="⛽ Tanken "+clock(r);$("sub").textContent="Zwischenstopp in "+dest[1]+" · +"+k+" Kudos ⭐ · kurze Pause, dann geht's weiter.";
+    clearInterval(iv3);iv3=setInterval(()=>{r--;$("time").textContent=r<=0?"Tank voll ✓":"⛽ Tanken "+clock(r);if(r<=0)clearInterval(iv3)},1000);return}
+  $("time").textContent="Gelandet! 🛬";$("sub").textContent="Willkommen in "+dest[1]+" – "+fmt(total)+" gelernt. +"+k+" Kudos ⭐";
+  $("go").textContent="Abflug";$("go").disabled=true;
 }
+function takeoff(){
+  state="takeoff";lock(true);$("rnd").disabled=true;$("go").disabled=true;$("sub").textContent="Startfreigabe erteilt …";
+  turnTo(LF()[3],LF()[2],1500);scene("take").then(begin)}
 $("go").onclick=()=>{
   if(state==="flying"){clearInterval(iv2);state="ready";progress=0;lock(false);$("go").textContent="Abflug";$("rnd").disabled=false;$("time").textContent=fmt(total);$("bar").style.width="0";$("sub").textContent="Flug abgebrochen.";return}
-  if(state!=="ready")return;
-  state="takeoff";lock(true);$("rnd").disabled=true;$("go").disabled=true;$("sub").textContent="Startfreigabe erteilt …";
-  const f=A[fromSel.value];turnTo(f[3],f[2],1500);
-  scene("take").then(begin);
-};
+  if(state==="refuel"){clearInterval(iv3);trip.leg++;dest=A[trip.path[trip.leg+1]];total=mins(LF(),dest);progress=0;$("bar").style.width="0";$("time").textContent=fmt(total);takeoff();return}
+  if(state==="ready")takeoff()};
+
+// Klick auf ein Land: Infos + Hinflug
+function pick(x,y){
+  const gp=proj.invert([x,y]),ctr=[-proj.rotate()[0],-proj.rotate()[1]],box=$("info");
+  if(!gp||!countries.length||busy()||d3.geoDistance(gp,ctr)>1.5){return}
+  const ft=countries.find(f=>d3.geoContains(f,gp));
+  if(!ft){box.style.display="none";return}
+  const s=+fromSel.value,pl=plan(s),ac=plane();
+  let ids=A.map((c,i)=>i).filter(i=>d3.geoContains(ft,ll(A[i]))),note="";
+  if(!ids.length){let b=0,bd=1e9;A.forEach((c,i)=>{const d=d3.geoDistance(ll(c),gp)*6371;if(d<bd){bd=d;b=i}});ids=[b];note="<div>Kein Flughafen in diesem Land in der App – nächster liegt ca. "+Math.round(bd)+" km entfernt.</div>"}
+  let h="<b>"+ft.properties.name+"</b> <span style='float:right;cursor:pointer' onclick='this.parentNode.style.display=\"none\"'>✕</span>"+note;
+  ids.slice(0,4).forEach(i=>{const c=A[i];
+    if(i===s){h+="<div>📍 "+c[0]+" · "+c[1]+" – dein Abflughafen</div>";return}
+    const p=pth(pl,i);
+    if(!p){h+="<div>"+c[0]+" · "+c[1]+" – mit der "+ac.n+" nicht erreichbar</div>";return}
+    const dz=Math.round((c[3]-A[s][3])/15);
+    h+="<button onclick='goTo("+i+")'>✈ Hierhin: "+c[0]+" · "+c[1]+"<br><small>"+Math.round(km(A[s],c)).toLocaleString("de")+" km · "+fmt(tripMin(p))+(p.length>2?" · "+(p.length-2)+"× Tanken":"")+" · ⭐ "+kudosTrip(p)+" Kudos · Zeit ca. "+(dz>=0?"+":"")+dz+" Std.</small></button>"});
+  box.innerHTML=h;box.style.display="block";
+}
+function goTo(i){$("info").style.display="none";if(!busy())ready(A[i])}
+
+function setCam(m){
+  if(m!=="globe"&&!F3.ready){$("sub").textContent="3D-Ansicht nicht verfügbar (three.js nicht geladen – Internet?).";return}
+  F3.mode=m;[["camG","globe"],["camB","bird"],["camC","chase"]].forEach(a=>$(a[0]).classList.toggle("on",a[1]===m))}
+$("camG").onclick=()=>setCam("globe");$("camB").onclick=()=>setCam("bird");$("camC").onclick=()=>setCam("chase");
 updDest();
+</script>
+<script type="module">
+import * as THREE from "three";
+import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
+const ROT_Y=0; // Grad: fliegt ein eigenes .glb-Modell rückwärts, hier 180 eintragen
+const F=window.F3,cv=document.getElementById("c3"),R=new THREE.WebGLRenderer({canvas:cv,antialias:true});
+R.setPixelRatio(Math.min(2,devicePixelRatio||1));R.setClearColor(0x05070f,1);
+const S=new THREE.Scene(),cam=new THREE.PerspectiveCamera(60,1,.003,60);
+S.add(new THREE.AmbientLight(0xffffff,.85));const sun=new THREE.DirectionalLight(0xffffff,1.6);sun.position.set(3,2,4);S.add(sun);
+const V=(lat,lon)=>{const a=lat*Math.PI/180,o=lon*Math.PI/180;return new THREE.Vector3(Math.cos(a)*Math.cos(o),Math.sin(a),-Math.cos(a)*Math.sin(o))};
+const earth=new THREE.Mesh(new THREE.SphereGeometry(1,96,64),new THREE.MeshLambertMaterial({color:0x2a5d96}));S.add(earth);
+S.add(new THREE.Mesh(new THREE.SphereGeometry(1.025,64,48),new THREE.MeshBasicMaterial({color:0x5aaaff,transparent:true,opacity:.18,side:THREE.BackSide})));
+{const p=[];for(let i=0;i<900;i++){const v=new THREE.Vector3(Math.random()-.5,Math.random()-.5,Math.random()-.5).normalize().multiplyScalar(30);p.push(v.x,v.y,v.z)}
+ const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(p,3));S.add(new THREE.Points(g,new THREE.PointsMaterial({color:0xffffff,size:.08})))}
+let tex=false;
+function buildTex(){const W=2048,H=1024,c=document.createElement("canvas");c.width=W;c.height=H;const g=c.getContext("2d");
+  const p=d3.geoPath(d3.geoEquirectangular().fitSize([W,H],{type:"Sphere"}),g);
+  g.fillStyle="#1d5a96";g.fillRect(0,0,W,H);g.fillStyle="#3f8a6e";g.beginPath();p(window.__land);g.fill();
+  g.strokeStyle="rgba(8,24,40,.5)";g.lineWidth=1;g.beginPath();p(window.__borders);g.stroke();
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;earth.material=new THREE.MeshLambertMaterial({map:t});tex=true}
+// eingebautes Ersatzmodell (Meter, Nase = +Z)
+function proc(a){const g=new THREE.Group(),L=a.L,w=a.w,n=a.nose||w*1.6,M=c=>new THREE.MeshStandardMaterial({color:c,roughness:.5,metalness:.2});
+  const body=new THREE.Mesh(new THREE.LatheGeometry([[0,-L/2],[w*.12,-L/2],[w*.5,-L/2+w*3.2],[w*.5,L/2-n],[w*.3,L/2-n*.45],[0,L/2]].map(q=>new THREE.Vector2(q[0],q[1])),24),M(0xf3f5f8));body.geometry.rotateX(Math.PI/2);g.add(body);
+  const wing=(d,ch,tc,sw,sp,y)=>{const Z=x=>L/2-x,sh=new THREE.Shape();sh.moveTo(w*.4,Z(d));sh.lineTo(sp/2,Z(d+sw));sh.lineTo(sp/2,Z(d+sw+tc));sh.lineTo(w*.4,Z(d+ch));sh.lineTo(-w*.4,Z(d+ch));sh.lineTo(-sp/2,Z(d+sw+tc));sh.lineTo(-sp/2,Z(d+sw));sh.lineTo(-w*.4,Z(d));
+    const m=new THREE.Mesh(new THREE.ExtrudeGeometry(sh,{depth:Math.max(.15,w*.04),bevelEnabled:false}),M(0xc9d3e3));m.geometry.rotateX(Math.PI/2);m.position.y=y;g.add(m)};
+  wing(a.d,a.ch,a.tc,a.sw,a.sp,a.hw?w*.45:-w*.2);if(a.ts)wing(a.td,a.tt*1.5,a.tt*.7,a.ts*.12,a.ts,w*.05);
+  const H=Math.max(w*.8,a.th-(.5+w*.25)-w),xf=-L/2+w*3.4,xb=-L/2+w*.4,xt=xf-H*.7,sh=new THREE.Shape();
+  sh.moveTo(xf,w*.35);sh.lineTo(xt,w*.35+H);sh.lineTo(xt-(xf-xb)*.4,w*.35+H);sh.lineTo(xb,w*.35);
+  const fin=new THREE.Mesh(new THREE.ExtrudeGeometry(sh,{depth:w*.05,bevelEnabled:false}),M(a.liv));fin.geometry.rotateY(-Math.PI/2);fin.position.x=w*.025;g.add(fin);
+  a.e.filter(e=>e[1]>0).forEach(e=>[1,-1].forEach(sd=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(w*.17,w*.17,e[2],12),M(0x8a95a8));m.geometry.rotateX(Math.PI/2);m.position.set(sd*e[1],a.pd?w*.4:-w*.3,L/2-e[0]-e[2]/2);g.add(m)}));
+  return g}
+const P=new THREE.Group();P.matrixAutoUpdate=false;S.add(P);let pk="";
+function setModel(a){
+  while(P.children.length)P.remove(P.children[0]);
+  const len=.02+a.L*.0004,id=a.id;
+  const fit=o=>{if(pk!==id)return;const b=new THREE.Box3().setFromObject(o),z=b.getSize(new THREE.Vector3()),c=b.getCenter(new THREE.Vector3());o.position.sub(c);
+    const w=new THREE.Group();w.add(o);w.scale.setScalar(len/Math.max(z.x,z.z));w.rotation.y=ROT_Y*Math.PI/180;while(P.children.length)P.remove(P.children[0]);P.add(w)};
+  fit(proc(a));
+  new GLTFLoader().load("models/"+id+".glb",g=>fit(g.scene),undefined,()=>{});
+}
+const qd=new THREE.Quaternion(),qt=new THREE.Quaternion();let A0=new THREE.Vector3(1,0,0),line=null,key="",sz=0,lastMode="";
+const pos=(t,alt)=>{qt.set(0,0,0,1).slerp(qd,t);return A0.clone().applyQuaternion(qt).multiplyScalar(1+alt)};
+function setRoute(){
+  if(line){S.remove(line);line.geometry.dispose();line=null}
+  if(!F.to)return;
+  A0=V(F.from[1],F.from[0]);qd.setFromUnitVectors(A0,V(F.to[1],F.to[0]));
+  const pts=[];for(let i=0;i<=100;i++)pts.push(pos(i/100,.002));
+  line=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0xff9a5c}));S.add(line)}
+function loop(){
+  requestAnimationFrame(loop);
+  if(!tex&&window.__land)buildTex();
+  if(F.mode==="globe"){cv.style.display="none";lastMode="globe";return}
+  cv.style.display="block";
+  if(F.size!==sz){sz=F.size;R.setSize(sz,sz,false);cv.style.width=cv.style.height=sz+"px";cam.aspect=1;cam.updateProjectionMatrix()}
+  if(F.key!==key){key=F.key;setRoute()}
+  if(F.pid!==pk){pk=F.pid;setModel(F.spec)}
+  if(!F.to){P.visible=false;const c=V(F.from[1],F.from[0]).multiplyScalar(2.4);cam.position.copy(c);cam.up.set(0,1,0);cam.lookAt(0,0,0);R.render(S,cam);return}
+  P.visible=true;
+  const t=Math.min(1,Math.max(0,F.prog)),h=Math.min(1,t/.06,(1-t)/.06),alt=.004+.02*h;
+  const p=pos(t,alt),up=p.clone().normalize();
+  let fw=t>=.996?p.clone().sub(pos(t-.004,alt)):pos(t+.004,alt).sub(p);
+  fw.addScaledVector(up,-fw.dot(up)).normalize();
+  P.matrix.makeBasis(new THREE.Vector3().crossVectors(up,fw),up,fw).setPosition(p);P.matrixWorldNeedsUpdate=true;
+  let cp,look=p.clone().addScaledVector(fw,.04),cu=up;
+  if(F.mode==="bird"){cp=p.clone().addScaledVector(up,.45).addScaledVector(fw,-.1);cu=fw}
+  else cp=p.clone().addScaledVector(fw,-.13).addScaledVector(up,.05);
+  if(lastMode!==F.mode)cam.position.copy(cp);else cam.position.lerp(cp,.15);
+  lastMode=F.mode;cam.up.copy(cu);cam.lookAt(look);R.render(S,cam);
+}
+F.ready=true;loop();
 </script>
 </body>
 </html>
