@@ -28,9 +28,13 @@ html,body{margin:0;min-height:100%}
 body{background:var(--page);color:var(--t1);font:400 14px/20px var(--sans);display:flex;flex-direction:column;align-items:center;padding:calc(env(safe-area-inset-top,0px) + 12px) 12px calc(env(safe-area-inset-bottom,0px) + 16px);position:relative;overflow-x:hidden;-webkit-font-smoothing:antialiased}
 svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 #skybg{position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:-2;pointer-events:none}
-h1{display:flex;align-items:center;gap:8px;font-size:16px;line-height:24px;font-weight:500;margin:4px 0 4px;position:relative}
+h1{display:flex;align-items:center;gap:8px;font-size:16px;line-height:24px;font-weight:500;margin:4px 0 4px;position:relative;z-index:3}
 h1 svg.i{color:var(--acc);width:18px;height:18px}
-#c{touch-action:none;cursor:grab;margin:4px 0;position:relative;z-index:2;transition:opacity .45s var(--ease)}
+/* 2D-Globus über den ganzen Bildschirm, damit die Erde beim Zoomen nicht an einer Box endet; #gspace hält den Platz im Layout */
+#c{touch-action:none;cursor:grab;position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:1;transition:opacity .45s var(--ease)}
+#gspace{margin:4px 0}
+#zoomCtl{position:absolute;right:12px;top:50%;transform:translateY(-50%);z-index:5;display:flex;flex-direction:column;gap:4px}
+#zoomCtl button{flex:none;width:32px;height:32px;padding:0;font:400 18px/1 var(--mono);background:rgba(11,13,20,.82);color:var(--t2)}
 /* 3D-Weltall und Start-/Landeszenen füllen den ganzen Bildschirm, damit nichts als Kasten auf dem Hintergrund liegt */
 #stage{position:relative;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #sc{position:fixed;left:0;top:0;width:100vw;height:100vh;display:none;transition:opacity .5s var(--ease);cursor:pointer;z-index:30}
@@ -48,7 +52,7 @@ h1 svg.i{color:var(--acc);width:18px;height:18px}
 #info .note,#info .own{color:var(--t2);font-size:13px;margin-top:4px}
 #info .go{display:block;width:100%;height:auto;text-align:left;padding:8px 12px;margin-top:8px;border-radius:8px}
 #info .go small{display:block;color:var(--t3);font:400 12px/16px var(--mono);margin-top:4px}
-.panel{width:100%;max-width:560px;background:rgba(17,20,28,.94);border:1px solid var(--line);border-radius:16px;padding:20px;position:relative}
+.panel{width:100%;max-width:560px;background:rgba(17,20,28,.94);border:1px solid var(--line);border-radius:16px;padding:20px;position:relative;z-index:3}
 .route{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;font-size:16px;line-height:24px;min-height:28px;color:var(--t1)}
 /* Signatur: Flughafencodes wie auf einer Abflugtafel */
 .code{font:500 13px/20px var(--mono);padding:2px 6px;border-radius:4px;background:var(--raised);border:1px solid var(--line);color:var(--t1)}
@@ -112,7 +116,7 @@ select option{color:#000}
 <canvas id="skybg"></canvas><div id="toast"></div>
 <h1><span data-icon="plane" class="mark"></span>Lernflug</h1>
 <div class="main">
-<div id="stage"><canvas id="c"></canvas><canvas id="c3"></canvas><div id="info"></div><button id="camBtn" hidden></button><div id="hud" hidden></div><canvas id="sc"></canvas></div>
+<div id="stage"><div id="gspace"></div><canvas id="c"></canvas><div id="zoomCtl"><button id="zIn" aria-label="Zoom +">+</button><button id="zOut" aria-label="Zoom −">−</button></div><canvas id="c3"></canvas><div id="info"></div><button id="camBtn" hidden></button><div id="hud" hidden></div><canvas id="sc"></canvas></div>
 <div class="panel">
   <div id="moonUI" hidden>
     <button id="mBack" class="lang" data-icon="back" data-en="Back to flights">Zurück zum Lernflug</button>
@@ -233,7 +237,7 @@ document.querySelectorAll("[data-icon]").forEach(e=>{if(e.classList.contains("ma
 const cv=$("c"),ctx=cv.getContext("2d");
 const proj=d3.geoOrthographic().clipAngle(90).rotate([-8.57,-45]);
 const path=d3.geoPath(proj,ctx),grat=d3.geoGraticule10();
-let land=null,borders=null,countries=[],sx=0,sy=0,size=300,R=140,tween=null,dragging=false;
+let land=null,borders=null,countries=[],sx=0,sy=0,size=300,R=140,tween=null,dragging=false,gz=1,gzT=1,userZoom=false;
 
 const fromSel=$("from"),acSel=$("ac");
 A.forEach((c,i)=>{const o=document.createElement("option");o.value=i;o.textContent=c[0]+" · "+c[1];fromSel.appendChild(o)});
@@ -273,8 +277,8 @@ function resize(){
   // ab 740px Breite (iPad, PC): Globus links neben dem Panel (Breite wie im CSS: 36vw, 320–420px); Handy: Globus über dem Panel
   const side=innerWidth>=740,pw=Math.min(420,Math.max(320,innerWidth*.36));
   size=Math.round(side?Math.max(260,Math.min(innerHeight-70,innerWidth-24-pw-24,760)):Math.min(innerWidth-24,560));const dpr=window.devicePixelRatio||1;
-  cv.width=cv.height=size*dpr;cv.style.width=cv.style.height=size+"px";
-  const sc=$("sc");sc.width=innerWidth*dpr;sc.height=innerHeight*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);R=size/2*.88;proj.translate([size/2,size/2]).scale(R);
+  cv.width=innerWidth*dpr;cv.height=innerHeight*dpr;const gs=$("gspace");gs.style.width=gs.style.height=size+"px";
+  const sc=$("sc");sc.width=innerWidth*dpr;sc.height=innerHeight*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);R=size/2*.88;proj.scale(R*gz);
 }
 addEventListener("resize",resize);resize();
 
@@ -287,10 +291,20 @@ d3.json(MAP+"110m.json").then(w=>useMap(w,false)).catch(()=>{$("sub").textConten
 d3.json(MAP+"50m.json").then(w=>useMap(w,true)).catch(()=>{});
 
 d3.select(cv).call(d3.drag().container(cv).on("start",e=>{dragging=true;tween=null;sx=e.x;sy=e.y}).on("drag",e=>{
-  const r=proj.rotate(),k=.4*(140/R);
+  if(gPtr.size>1)return;const r=proj.rotate(),k=.4*(140/R)/gz;
   proj.rotate([r[0]+e.dx*k,Math.max(-80,Math.min(80,r[1]-e.dy*k)),0]);
 }).on("end",e=>{dragging=false;if(Math.hypot(e.x-sx,e.y-sy)<5)pick(e.x,e.y)}));
 
+// Zoom im Globus: Mausrad, zwei Finger, Knöpfe; wer selbst zoomt, übernimmt bis zum nächsten Flug
+const zoomBy=f=>{gzT=Math.min(7,Math.max(1,gzT*f));userZoom=true};
+cv.addEventListener("wheel",e=>{if(F3.mode!=="globe")return;e.preventDefault();zoomBy(Math.exp(-e.deltaY*.0015))},{passive:false});
+const gPtr=new Map();let gPinch=0;
+cv.addEventListener("pointerdown",e=>gPtr.set(e.pointerId,[e.clientX,e.clientY]));
+cv.addEventListener("pointermove",e=>{if(!gPtr.has(e.pointerId))return;gPtr.set(e.pointerId,[e.clientX,e.clientY]);if(gPtr.size<2)return;const [a,b]=[...gPtr.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(gPinch)zoomBy(d/gPinch);gPinch=d});
+["pointerup","pointercancel"].forEach(t=>cv.addEventListener(t,e=>{gPtr.delete(e.pointerId);if(gPtr.size<2)gPinch=0}));
+$("zIn").onclick=()=>zoomBy(1.6);$("zOut").onclick=()=>zoomBy(1/1.6);
+// Moving Map: im Flug automatisch nah ans Flugzeug (Sichtradius je nach Strecke), danach wieder ganze Erde
+function autoZoom(){if(!dest)return 1;const ang=d3.geoDistance(ll(LF()),ll(dest)),th=Math.min(.5,Math.max(.13,ang*.6));return Math.min(6,1/(.88*Math.sin(th)))}
 function turnTo(lon,lat,ms){
   const r0=proj.rotate();
   tween={t0:performance.now(),ms,r0,dl:((-lon-r0[0]+540)%360)-180,lat0:r0[1],dlat:-lat-r0[1]};
@@ -301,12 +315,14 @@ function label(q,t){ctx.font="500 12px Plex,system-ui,sans-serif";ctx.textAlign=
 // Weltall-Hintergrund (echte Sterne, Sonne, Mond, Planeten) hinter dem Globus; nur neu zeichnen, wenn sich etwas geändert hat
 const skyC=$("skybg"),skyG=skyC.getContext("2d");let skyKey="";
 function skyFrame(){
-  if(!window.HIMMEL)return;const W=innerWidth,H=innerHeight,dpr=Math.min(2,window.devicePixelRatio||1),b=$("stage").getBoundingClientRect(),cx=b.left+size/2,cy=b.top+4+size/2,r=proj.rotate();
+  if(!window.HIMMEL)return;const W=innerWidth,H=innerHeight,dpr=Math.min(2,window.devicePixelRatio||1),b=$("gspace").getBoundingClientRect(),cx=b.left+size/2,cy=b.top+size/2,r=proj.rotate();
   const k=[W,H,Math.round(cx),Math.round(cy),r[0].toFixed(1),r[1].toFixed(1),Math.floor(Date.now()/30000)].join();if(k===skyKey)return;skyKey=k;
   if(skyC.width!==Math.round(W*dpr)||skyC.height!==Math.round(H*dpr)){skyC.width=W*dpr;skyC.height=H*dpr}
   skyG.setTransform(dpr,0,0,dpr,0,0);HIMMEL.drawSky(skyG,W,H,r,cx,cy)}
 function frame(now){
-  const cx=size/2,cy=size/2;
+  const gb=$("gspace").getBoundingClientRect(),cx=gb.left+size/2,cy=gb.top+size/2;
+  if(!userZoom)gzT=(state==="flying"||state==="landing")?autoZoom():1;gz+=(gzT-gz)*.07;if(Math.abs(gzT-gz)<.002)gz=gzT;
+  const Rz=R*gz;proj.translate([cx,cy]).scale(Rz);
   {const L0=LF();F3.prog=progress;F3.size=size;F3.from=ll(L0);F3.to=dest?ll(dest):null;F3.key=dest?L0[0]+dest[0]:"";F3.spec=plane();F3.pid=plane().id}
   if(tween){
     const t=Math.min(1,(now-tween.t0)/tween.ms),e=ease(t);
@@ -317,17 +333,17 @@ function frame(now){
     proj.rotate([r[0]+dl*.04,r[1]+(-p[1]-r[1])*.04,0]);
   }else if(!dragging&&state==="idle"){const r=proj.rotate();proj.rotate([r[0]+.08,r[1],0])}
 
-  F3.rot=proj.rotate();F3.R=R;const gl=F3.globeGL&&F3.mode==="globe";
+  F3.rot=proj.rotate();F3.R=Rz;const gl=F3.globeGL&&F3.mode==="globe";
   // Bildschirmmitte des Globus: die 3D-Ansicht (ganzer Bildschirm) richtet ihr Motiv genau dorthin aus
-  {const b=$("stage").getBoundingClientRect();F3.cx=b.left+size/2;F3.cy=b.top+4+size/2}
+  F3.cx=cx;F3.cy=cy;
   skyFrame();
-  ctx.clearRect(0,0,size,size);
-  let g=ctx.createRadialGradient(cx,cy,R*.97,cx,cy,R*1.16);
+  ctx.clearRect(0,0,innerWidth,innerHeight);
+  let g=ctx.createRadialGradient(cx,cy,Rz*.97,cx,cy,Rz*1.16);
   g.addColorStop(0,"rgba(90,170,255,.55)");g.addColorStop(1,"rgba(90,170,255,0)");
-  ctx.fillStyle=g;ctx.beginPath();ctx.arc(cx,cy,R*1.16,0,7);ctx.fill();
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(cx,cy,Rz*1.16,0,7);ctx.fill();
   // gl = Erde kommt als Satellitenbild aus WebGL darunter; sonst Vektorkarte als Ersatz
   if(gl){ctx.save();ctx.globalCompositeOperation="destination-out";ctx.beginPath();path({type:"Sphere"});ctx.fill();ctx.restore()}
-  else{g=ctx.createRadialGradient(cx-R*.35,cy-R*.35,R*.1,cx,cy,R);
+  else{g=ctx.createRadialGradient(cx-Rz*.35,cy-Rz*.35,Rz*.1,cx,cy,Rz);
   g.addColorStop(0,"#245a96");g.addColorStop(1,"#0a1a38");
   ctx.fillStyle=g;ctx.beginPath();path({type:"Sphere"});ctx.fill()}
   ctx.strokeStyle="rgba(255,255,255,.06)";ctx.lineWidth=.6;ctx.beginPath();path(grat);ctx.stroke();
@@ -335,11 +351,15 @@ function frame(now){
     ctx.fillStyle="#3f8a6e";ctx.beginPath();path(land);ctx.fill();
     ctx.strokeStyle="rgba(8,24,40,.45)";ctx.lineWidth=.5;ctx.beginPath();path(borders);ctx.stroke();
   }
-  g=ctx.createRadialGradient(cx-R*.4,cy-R*.4,R*.2,cx,cy,R*1.05);
+  g=ctx.createRadialGradient(cx-Rz*.4,cy-Rz*.4,Rz*.2,cx,cy,Rz*1.05);
   g.addColorStop(0,"rgba(255,255,255,.12)");g.addColorStop(.6,"rgba(0,0,0,0)");g.addColorStop(1,"rgba(0,0,10,.5)");
   ctx.fillStyle=g;ctx.beginPath();path({type:"Sphere"});ctx.fill();
 
   const f=LF(),a=ll(f),vis=c=>d3.geoDistance(c,[-proj.rotate()[0],-proj.rotate()[1]])<Math.PI/2;
+  // ab etwas Zoom: Flughäfen der Umgebung als kleine Punkte mit Kürzel (wie auf der Bordkarte)
+  if(gz>1.8){ctx.font="400 11px 'Plex Mono',monospace";ctx.textAlign="left";const skip=new Set([f[0],dest&&dest[0]]);
+    A.forEach(c=>{if(skip.has(c[0]))return;const g2=ll(c);if(!vis(g2))return;const q=proj(g2);if(q[0]<-20||q[1]<-20||q[0]>innerWidth+20||q[1]>innerHeight+20)return;
+      ctx.fillStyle="rgba(238,240,245,.55)";ctx.beginPath();ctx.arc(q[0],q[1],2,0,7);ctx.fill();ctx.fillStyle="rgba(238,240,245,.6)";ctx.shadowColor="rgba(7,8,13,.9)";ctx.shadowBlur=3;ctx.fillText(c[0],q[0]+6,q[1]+4);ctx.shadowBlur=0})}
   if(vis(a)){const q=proj(a);ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(q[0],q[1],3.5,0,7);ctx.fill();label(q,f[0])}
   if(trip)for(let k=0;k<trip.path.length-1;k++){if(k===trip.leg)continue;const e=ll(A[trip.path[k+1]]);
     ctx.lineWidth=1;ctx.setLineDash([2,4]);ctx.strokeStyle="rgba(255,255,255,.3)";ctx.beginPath();path({type:"LineString",coordinates:[ll(A[trip.path[k]]),e]});ctx.stroke();ctx.setLineDash([]);
@@ -360,7 +380,7 @@ function frame(now){
     if(state==="flying"||state==="ready"){
       const pr=state==="flying"?progress:0,p=cur(pr),p2=cur(pr>.98?pr-.02:pr+.02);
       if(vis(p)){const q=proj(p),q2=proj(p2);let ang=Math.atan2(q2[1]-q[1],q2[0]-q[0]);if(pr>.98)ang+=Math.PI;
-        const ac=plane(),sz=14+ac.L*.2;ctx.save();ctx.translate(q[0],q[1]);ctx.rotate(ang);
+        const ac=plane(),sz=(14+ac.L*.2)*(1+(gz-1)*.18);ctx.save();ctx.translate(q[0],q[1]);ctx.rotate(ang);
         ctx.shadowColor="rgba(7,8,13,.8)";ctx.shadowBlur=4;drawAC(ctx,ac,sz/ac.L);ctx.restore()}
     }
   }
@@ -469,7 +489,7 @@ function scene(kind){
 })}
 
 function begin(){
-  state="flying";startAt=Date.now();endAt=startAt+total*60000;progress=0;camBtn();
+  state="flying";startAt=Date.now();endAt=startAt+total*60000;progress=0;userZoom=false;camBtn();
   $("go").textContent=tr("Abbrechen","Cancel");$("go").classList.remove("p");$("go").disabled=false;$("sub").textContent=tr("Etappe ","Leg ")+(trip.leg+1)+"/"+(trip.path.length-1)+tr(" · bleib fokussiert"," · stay focused");
   iv2=setInterval(()=>{
     progress=Math.min(1,(Date.now()-startAt)/(endAt-startAt));
@@ -478,7 +498,7 @@ function begin(){
   },250);
 }
 function landed(){
-  state="landed";landedAt=performance.now();stored+=total;flights++;const k=kudosFor(total);kudos+=k;lock(false);camBtn();
+  state="landed";userZoom=false;landedAt=performance.now();stored+=total;flights++;const k=kudosFor(total);kudos+=k;lock(false);camBtn();
   try{localStorage.setItem("lf_min",stored);localStorage.setItem("lf_n",flights);localStorage.setItem("lf_k",kudos)}catch(e){}
   stats();$("time").classList.add("pop");setTimeout(()=>$("time").classList.remove("pop"),600);$("rnd").disabled=false;
   if(trip&&trip.leg<trip.path.length-2){
@@ -525,12 +545,12 @@ let tab="flight";
 const BASE={flight:"globe",moon:"moon"},CHASE={flight:"chase",moon:"moonchase"};
 function setCam(m){
   if(m!=="globe"&&!F3.ready){$(tab==="moon"?"mNext":"sub").textContent=tr("3D-Ansicht nicht verfügbar, prüfe die Internetverbindung","3D view not available, check your connection");return}
-  F3.mode=m;camBtn();
+  F3.mode=m;camBtn();$("zoomCtl").hidden=m!=="globe";
   // 2D-Globus weich aus-/einblenden; in 3D nimmt die Bühne die Gesten für die 3D-Kamera an
   cv.style.opacity=m==="globe"?1:0;cv.style.pointerEvents=m==="globe"?"auto":"none"}
 // Kamera-Knopf: nur sichtbar, solange ein Flug läuft oder die Mondmission läuft; danach automatisch zurück zur Grundansicht
 // Instrumente: Reiseflughöhe je Typ, Geschwindigkeit über Grund, Kurs zum Ziel, Restdistanz
-function hud(){const el=$("hud"),on=tab==="flight"&&F3.mode==="chase"&&(state==="flying"||state==="landing")&&dest;el.hidden=!on;if(!on)return;
+function hud(){const el=$("hud"),on=tab==="flight"&&(F3.mode==="chase"||F3.mode==="globe")&&(state==="flying"||state==="landing")&&dest;el.hidden=!on;if(!on)return;
   const a=plane(),f=LF(),t=progress,h=Math.min(1,t/.06,(1-t)/.06),cr={cessna172:2700,atr72:7600,concorde:18000,a320:11300,b737:11300}[a.id]||12200;
   const p=cur(t),q=ll(dest),r=Math.PI/180,y=Math.sin((q[0]-p[0])*r)*Math.cos(q[1]*r),x=Math.cos(p[1]*r)*Math.sin(q[1]*r)-Math.sin(p[1]*r)*Math.cos(q[1]*r)*Math.cos((q[0]-p[0])*r);
   const hdg=Math.round((Math.atan2(y,x)/r+360)%360),alt=Math.round(cr*h/10)*10,gs=Math.round(a.v*(.55+.45*h)),rem=Math.round(km(f,dest)*(1-t)),n=v=>v.toLocaleString(LANG);

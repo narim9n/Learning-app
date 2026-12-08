@@ -31,7 +31,7 @@
 - **Sun, Moon and planets** are where they actually are right now. The Moon also shows its current phase.
 
 **Views**
-- **🌍 Globe:** NASA satellite imagery of the Earth. You can spin it.
+- **🌍 Globe:** NASA satellite imagery of the Earth. You can spin and zoom it (mouse wheel, pinch or the +/− buttons). During a flight it works like the moving map on a seatback screen: it zooms in on your plane, shows nearby airports and your flight data.
 - **🎥 Chase camera:** while a flight or the Moon mission is running, a small button above the globe switches to a 3D camera following the plane or the rocket, with clouds, contrails and flight instruments (altitude, ground speed, heading, distance left).
 - The app runs on **iPhone, iPad and desktop**. On iPad and desktop, the globe is on the left and the controls are on the right.
 
