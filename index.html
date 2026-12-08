@@ -578,7 +578,7 @@ const pad=new THREE.Group();missionGrp.add(pad);
  const base=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,.002,24),new THREE.MeshStandardMaterial({color:0x8a8f94,roughness:.9}));base.rotation.x=Math.PI/2;pad.add(base);
  const c=document.createElement("canvas");c.width=640;c.height=96;const g=c.getContext("2d");g.fillStyle="rgba(8,12,26,.85)";g.beginPath();g.roundRect(4,4,632,88,22);g.fill();
  g.fillStyle="#fff";g.font="600 32px system-ui,sans-serif";g.textAlign="center";g.fillText("🚀 LC-39A · Kennedy Space Center",320,46);g.font="24px system-ui,sans-serif";g.fillStyle="#c3cce0";g.fillText("Florida, USA",320,80);
- const lab=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false,sizeAttenuation:false}));lab.scale.set(.26,.039,1);lab.center.set(.5,-.4);lab.position.set(0,0,RL*1.2);lab.renderOrder=9;pad.add(lab)}
+ const lab=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false,sizeAttenuation:false}));lab.scale.set(.26,.039,1);lab.center.set(.5,-1.6);lab.position.set(0,0,RL*1.2);lab.renderOrder=9;pad.add(lab)}
 function setRocket(st){if(st===rStage)return;rStage=st;while(rocket.children.length)rocket.remove(rocket.children[0]);rocket.add(saturn3D(st))}
 const stageOf=g=>g<161?0:g<548?1:g<12243?2:3;
 function moonFrame(chase){
