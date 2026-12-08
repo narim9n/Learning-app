@@ -52,6 +52,8 @@ const FAINT=(()=>{let s=7;const rnd=()=>(s=(s*16807)%2147483647)/2147483647,out=
   while(out.length<1800){const z=rnd()*2-1,t=rnd()*2*Math.PI,r=Math.sqrt(1-z*z),v=[r*Math.cos(t),r*Math.sin(t),z],b=Math.abs(v[0]*gn[0]+v[1]*gn[1]+v[2]*gn[2]);
     if(rnd()<.35+.65*Math.exp(-b*b*30))out.push({ra:norm(Math.atan2(v[1],v[0])*R2D),dec:Math.asin(v[2])*R2D,mag:3.5+rnd()*2.6,mw:b<.18})}
   return out})();
+// englische Namen für die Beschriftung
+const EN={Sonne:"Sun",Mond:"Moon",Merkur:"Mercury",Neptun:"Neptune"};
 const PC={Merkur:"#c9b8a0",Venus:"#fff3d6",Mars:"#ff8a5c",Jupiter:"#f2dcb8",Saturn:"#ead6a0",Uranus:"#a8e3ef",Neptun:"#7fa6ff"};
 
 // alle Himmelsobjekte für einen Zeitpunkt
@@ -89,7 +91,7 @@ function drawSky(g,W,H,rot,cx,cy){
       g.save();g.translate(q[0],q[1]);g.rotate(ang);g.fillStyle="#2a2d36";g.beginPath();g.arc(0,0,r,0,7);g.fill();
       g.fillStyle=b.c;g.beginPath();g.arc(0,0,r,-Math.PI/2,Math.PI/2);g.ellipse(0,0,Math.abs(Math.cos(ph))*r,r,0,Math.PI/2,-Math.PI/2,Math.cos(ph)>0);g.fill();g.restore()}
     else{g.fillStyle=b.c;g.shadowColor=b.c;g.shadowBlur=8;g.beginPath();g.arc(q[0],q[1],b.r,0,7);g.fill();g.shadowBlur=0}
-    g.fillStyle="rgba(230,236,250,.75)";g.fillText(b.n,q[0]+b.r+4,q[1]+4)});
+    g.fillStyle="rgba(230,236,250,.75)";g.fillText(window.LANG==="en"?(EN[b.n]||b.n):b.n,q[0]+b.r+4,q[1]+4)});
 }
 window.HIMMEL={sky,jd,gmst,moon,eclLon,sub,drawSky};
 })();

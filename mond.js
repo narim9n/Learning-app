@@ -1,25 +1,25 @@
 // Mondmission mit der Saturn V – echte Zeiten von Apollo 11 (Start 16.07.1969, 13:32 UTC, LC-39A).
 // Die Missionszeit (T+) läuft nur, während du lernst. Der Stand wird gespeichert, du kannst jederzeit pausieren.
 (function(){
-const $=i=>document.getElementById(i);
+const $=i=>document.getElementById(i),tr=window.tr||((de)=>de);
 // Ereignisse in Sekunden nach dem Start (Ground Elapsed Time laut NASA-Missionsbericht)
 const PH=[
-  {n:"Start & Aufstieg",e:"Erdumlaufbahn erreicht",t:709},              // T+ 0:11:49
-  {n:"Erdumlaufbahn",e:"TLI-Zündung: Kurs auf den Mond",t:9856},        // T+ 2:44:16
-  {n:"Andockmanöver",e:"Columbia dockt an Eagle an",t:12243},          // T+ 3:24:03
-  {n:"Flug zum Mond",e:"Einschwenken in die Mondumlaufbahn",t:272990}, // T+ 75:49:50
-  {n:"Mondumlaufbahn & Landung",e:"Eagle landet im Meer der Ruhe",t:369940} // T+ 102:45:40
+  {n:tr("Start & Aufstieg","Launch & ascent"),e:tr("Erdumlaufbahn erreicht","Earth orbit reached"),t:709},              // T+ 0:11:49
+  {n:tr("Erdumlaufbahn","Earth orbit"),e:tr("TLI-Zündung: Kurs auf den Mond","TLI burn: heading for the Moon"),t:9856},        // T+ 2:44:16
+  {n:tr("Andockmanöver","Docking"),e:tr("Columbia dockt an Eagle an","Columbia docks with Eagle"),t:12243},          // T+ 3:24:03
+  {n:tr("Flug zum Mond","Coast to the Moon"),e:tr("Einschwenken in die Mondumlaufbahn","Lunar orbit insertion"),t:272990}, // T+ 75:49:50
+  {n:tr("Mondumlaufbahn & Landung","Lunar orbit & landing"),e:tr("Eagle landet im Meer der Ruhe","Eagle lands in the Sea of Tranquility"),t:369940} // T+ 102:45:40
 ];
 const TOTAL=PH[PH.length-1].t,KEY="lf_moon";
 // Zwischenereignisse für die Anzeige (Stufentrennungen)
-const EV=[[161,"S-IC-Trennung (1. Stufe)"],[548,"S-II-Trennung (2. Stufe)"],[709,"Erdumlaufbahn"],[9856,"TLI-Zündung"],[10203,"TLI-Brennschluss"],[12243,"Andocken an Eagle"],[272990,"Mondumlaufbahn"],[369190,"Landeanflug beginnt"],[369940,"Landung"]];
+const EV=[[161,tr("S-IC-Trennung (1. Stufe)","S-IC separation (1st stage)")],[548,tr("S-II-Trennung (2. Stufe)","S-II separation (2nd stage)")],[709,tr("Erdumlaufbahn","Earth orbit")],[9856,tr("TLI-Zündung","TLI ignition")],[10203,tr("TLI-Brennschluss","TLI cutoff")],[12243,tr("Andocken an Eagle","Docking with Eagle")],[272990,tr("Mondumlaufbahn","Lunar orbit")],[369190,tr("Landeanflug beginnt","Powered descent begins")],[369940,tr("Landung","Landing")]];
 let M={get:0,run:null,seen:0,done:false};
 try{Object.assign(M,JSON.parse(localStorage.getItem(KEY)||"{}"))}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(M))}catch(e){}};
 const now=()=>Math.min(TOTAL,M.get+(M.run?(Date.now()-M.run)/1000:0));
 const phaseOf=g=>{for(let i=0;i<PH.length;i++)if(g<PH[i].t)return i;return PH.length-1};
 const clk=s=>{s=Math.max(0,Math.floor(s));return Math.floor(s/3600)+":"+String(Math.floor(s%3600/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")};
-const dur=s=>{s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?h+" Std. "+String(m).padStart(2,"0")+" Min.":m+" Min. "+String(s%60).padStart(2,"0")+" s"};
+const dur=s=>{s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?h+tr(" Std. "," h ")+String(m).padStart(2,"0")+tr(" Min."," min"):m+tr(" Min. "," min ")+String(s%60).padStart(2,"0")+" s"};
 
 // ---------- Saturn V, Seitenansicht in Metern (y = Höhe über dem Boden, Nase oben) ----------
 // Maße: 110,6 m hoch, 10,1 m Durchmesser; S-IC 42,1 m · S-II 24,9 m · S-IVB 17,8 m (6,6 m Ø) · Instrumentenring · Mondfähren-Adapter · Apollo-Raumschiff · Rettungsturm
@@ -74,8 +74,8 @@ function launchScene(){return new Promise(res=>{
     g.save();g.translate(W/2,ry);g.scale(s,-s);drawSaturn(g,0);g.restore();
     const T=lift>0?"T+ 0:00:0"+Math.floor(lift):"T− 0:00:0"+Math.ceil(8.9*(1.6-t)/1.6);
     g.textAlign="center";g.fillStyle="#fff";g.font="600 14px system-ui,sans-serif";g.fillText("Apollo 11 · Saturn V · LC-39A · "+T,W/2,H*.07);
-    g.font="11px system-ui,sans-serif";g.fillStyle="rgba(255,255,255,.6)";g.fillText(lift>0?"Abheben! Der Turm ist nach etwa 12 Sekunden passiert.":"Zündung der fünf F-1-Triebwerke …",W/2,H*.07+18);
-    g.fillText("Tippen zum Überspringen",W/2,H*.07+34);
+    g.font="11px system-ui,sans-serif";g.fillStyle="rgba(255,255,255,.6)";g.fillText(lift>0?tr("Abheben! Der Turm ist nach etwa 12 Sekunden passiert.","Liftoff! The tower is cleared after about 12 seconds."):tr("Zündung der fünf F-1-Triebwerke …","Ignition of the five F-1 engines …"),W/2,H*.07+18);
+    g.fillText(tr("Tippen zum Überspringen","Tap to skip"),W/2,H*.07+34);
     if(t>9)fin();else requestAnimationFrame(loop)})(t0)})}
 
 // ---------- Landeszene: Mondfähre Eagle setzt im Meer der Ruhe auf ----------
@@ -105,8 +105,8 @@ function landScene(){return new Promise(res=>{
     g.fillStyle="#2a2d36";g.beginPath();g.moveTo(-1.6,5.6);g.lineTo(-1,6.2);g.lineTo(-.2,6.2);g.lineTo(-.4,5.5);g.fill();
     g.strokeStyle="#9a9ca0";g.lineWidth=.12;g.beginPath();g.moveTo(.6,6.6);g.lineTo(.6,7.6);g.stroke();g.restore();
     g.textAlign="center";g.fillStyle="#fff";g.font="600 14px system-ui,sans-serif";
-    g.fillText(down?"„The Eagle has landed.“ – Neil Armstrong":"Eagle im Landeanflug · Höhe "+Math.round(hh*4)+" m",W/2,H*.07);
-    g.font="11px system-ui,sans-serif";g.fillStyle="rgba(255,255,255,.6)";g.fillText(down?"Meer der Ruhe · 20. Juli 1969 · T+ 102:45:40":"Tippen zum Überspringen",W/2,H*.07+18);
+    g.fillText(down?"„The Eagle has landed.“ – Neil Armstrong":tr("Eagle im Landeanflug · Höhe ","Eagle on final approach · altitude ")+Math.round(hh*4)+" m",W/2,H*.07);
+    g.font="11px system-ui,sans-serif";g.fillStyle="rgba(255,255,255,.6)";g.fillText(down?tr("Meer der Ruhe · 20. Juli 1969 · T+ 102:45:40","Sea of Tranquility · 20 July 1969 · T+ 102:45:40"):tr("Tippen zum Überspringen","Tap to skip"),W/2,H*.07+18);
     if(t>9)fin();else requestAnimationFrame(loop)})(t0)})}
 
 // ---------- Oberfläche ----------
@@ -114,14 +114,14 @@ let iv=null,scene=false;
 function ui(){
   const g=now(),i=phaseOf(g),p=PH[i],run=!!M.run;
   $("mClock").textContent="T+ "+clk(g);$("mBar").style.width=(g/TOTAL*100)+"%";
-  $("mPhase").textContent=M.done?"Mission erfüllt 🌕":"Phase "+(i+1)+"/"+PH.length+" · "+p.n;
+  $("mPhase").textContent=M.done?tr("Mission erfüllt 🌕","Mission accomplished 🌕"):"Phase "+(i+1)+"/"+PH.length+" · "+p.n;
   const ev=EV.find(e=>e[0]>g);
-  $("mNext").textContent=M.done?"Du bist auf dem Mond gelandet – wie Apollo 11.":ev?"Nächstes Ereignis: "+ev[1]+" in "+clk(ev[0]-g):"";
+  $("mNext").textContent=M.done?tr("Du bist auf dem Mond gelandet – wie Apollo 11.","You landed on the Moon – just like Apollo 11."):ev?tr("Nächstes Ereignis: ","Next event: ")+ev[1]+tr(" in "," in ")+clk(ev[0]-g):"";
   $("mList").innerHTML=PH.map((q,k)=>{const st=g>=q.t?"✓":k===i?"▶":"·",a=k?PH[k-1].t:0;return "<li class='"+(k===i&&!M.done?"cur":g>=q.t?"ok":"")+"'><span>"+st+" "+q.n+"</span><small>"+dur(q.t-a)+"</small></li>"}).join("");
-  const b=$("mGo");b.textContent=M.done?"🌕 Gelandet":run?"⏸ Pause":g>0?"▶ Weiter":"🚀 Start";b.disabled=M.done||scene;
+  const b=$("mGo");b.textContent=M.done?tr("🌕 Gelandet","🌕 Landed"):run?"⏸ Pause":g>0?tr("▶ Weiter","▶ Resume"):"🚀 Start";b.disabled=M.done||scene;
   $("mReset").disabled=run||scene;
   // Kudos-Vorschau: 1 Kudo je 10 Minuten wie bei Flügen
-  $("mInfo").textContent="Gesamt "+dur(TOTAL)+" Lernzeit · ⭐ "+Math.floor(TOTAL/600)+" Kudos · bisher "+Math.floor(g/600);
+  $("mInfo").textContent=tr("Gesamt ","Total ")+dur(TOTAL)+tr(" Lernzeit · ⭐ "," study time · ⭐ ")+Math.floor(TOTAL/600)+tr(" Kudos · bisher "," kudos · so far ")+Math.floor(g/600);
 }
 // Lernzeit und Kudos gutschreiben (für die Zeit seit dem letzten Gutschreiben)
 function credit(from,to){if(to<=from)return;window.LF_credit&&window.LF_credit((to-from)/60,Math.floor(to/600)-Math.floor(from/600))}
@@ -136,10 +136,10 @@ function start(){if(M.done||M.run||scene)return;
   const go=()=>{M.run=Date.now();M.seen=M.run;save();clearInterval(iv);iv=setInterval(tick,250);ui();window.LF_lock&&window.LF_lock(true)};
   if(M.get===0){scene=true;ui();launchScene().then(()=>{scene=false;go()})}else go()}
 function stop(fin){if(!M.run)return;const from=M.get,g=now();M.get=g;M.run=null;clearInterval(iv);credit(from,g);
-  if(fin||g>=TOTAL){M.done=true;save();scene=true;ui();landScene().then(()=>{scene=false;ui();window.LF_toast&&window.LF_toast("🌕 Mondlandung geschafft! Die ganze Mission bringt "+Math.floor(TOTAL/600)+" Kudos.")})}
+  if(fin||g>=TOTAL){M.done=true;save();scene=true;ui();landScene().then(()=>{scene=false;ui();window.LF_toast&&window.LF_toast(tr("🌕 Mondlandung geschafft! Die ganze Mission bringt "+Math.floor(TOTAL/600)+" Kudos.","🌕 Moon landing complete! The whole mission earns "+Math.floor(TOTAL/600)+" kudos."))})}
   else save();
   window.LF_lock&&window.LF_lock(false);ui()}
-function reset(){if(M.run)return;if(M.get>0&&!confirm("Mission wirklich neu starten? Deine bisherige Missionszeit ist bereits als Lernzeit gutgeschrieben."))return;M={get:0,run:null,seen:0,done:false};save();ui()}
+function reset(){if(M.run)return;if(M.get>0&&!confirm(tr("Mission wirklich neu starten? Deine bisherige Missionszeit ist bereits als Lernzeit gutgeschrieben.","Really restart the mission? Your mission time so far has already been counted as study time.")))return;M={get:0,run:null,seen:0,done:false};save();ui()}
 function preview(){const c=$("rv"),g=c.getContext("2d");g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,c.width,c.height);g.fillStyle="rgba(255,255,255,.15)";g.fillRect(0,116,240,1);
   // liegend, Nase rechts, auf die Breite der Vorschau verkleinert
   const k=1.65;g.translate(14,64);g.rotate(Math.PI/2);g.scale(k,-k);drawSaturn(g,0)}
@@ -149,7 +149,7 @@ function init(){
   let resumed=false;
   if(M.run){const from=M.get,end=Math.max(M.run,Math.min(M.seen||M.run,Date.now()));M.get=Math.min(TOTAL,M.get+(end-M.run)/1000);M.run=null;save();credit(from,M.get);resumed=true}
   ui();
-  if(resumed)setTimeout(()=>window.LF_toast&&window.LF_toast("🚀 Deine Mondmission wurde pausiert, weil die App geschlossen war. Weiter im Reiter „Mondmission“."),1200);
+  if(resumed)setTimeout(()=>window.LF_toast&&window.LF_toast(tr("🚀 Deine Mondmission wurde pausiert, weil die App geschlossen war. Weiter im Reiter „Mondmission“.","🚀 Your Moon mission was paused because the app was closed. Resume it in the “Moon mission” tab.")),1200);
   addEventListener("pagehide",()=>{if(M.run){M.seen=Date.now();save()}});
 }
 // Zustand für die 3D-Ansicht
