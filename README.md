@@ -18,7 +18,7 @@
 - **Kudos and ranks:** you earn 1 kudo for every 10 minutes of study. Ranks go from passenger to flight legend.
 
 **Moon mission 🚀 (rare surprise)**
-- **How to get it:** every roll of the random-destination dice has a **1 in 50** chance of landing on the Moon. A mission you've started stays saved, and you can pick it up again with "Resume Moon mission".
+- **How to get it:** every roll of the random-destination dice has a **1 in 200** chance of landing on the Moon. A mission you've started stays saved, and you can pick it up again with "Resume Moon mission".
 - **Rocket:** the Saturn V, built to its real dimensions, lifts off from the real launch pad LC-39A at Kennedy Space Center.
 - **Real timeline:** the five phases follow Apollo 11, with **102 h 45 min** in total from liftoff to the landing of the lunar module "Eagle".
 - **In stages:** the mission clock only runs while you study. You can pause at any time, and your progress is saved.

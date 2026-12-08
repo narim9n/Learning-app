@@ -389,7 +389,7 @@ $("loc").onclick=()=>{
   },()=>{$("sub").textContent=tr("Standort nicht freigegeben, wähle den Flughafen selbst","Location not allowed, pick your airport yourself")});
 };
 
-const MOON_CHANCE=1/50,moonOpen=()=>MOON.get()>0&&!MOON.done();
+const MOON_CHANCE=1/200,moonOpen=()=>MOON.get()>0&&!MOON.done();
 $("rnd").onclick=()=>{
   if(busy())return;
   const f=A[fromSel.value],mx=parseFloat($("max").value)*60,ac=plane();
@@ -399,7 +399,7 @@ $("rnd").onclick=()=>{
   $("sub").textContent=tr("Ziel wird ausgewürfelt …","Rolling a destination …");
   const iv=setInterval(()=>{const c=A[Math.floor(Math.random()*A.length)];$("route").textContent=c[1];$("time").textContent="…"},70);
   setTimeout(()=>{clearInterval(iv);
-    // sehr seltener Treffer: der Mond (1 zu 50) – nur wenn gerade keine Mondmission angefangen ist
+    // sehr seltener Treffer: der Mond (1 zu 200) – nur wenn gerade keine Mondmission angefangen ist
     if(Math.random()<MOON_CHANCE&&!moonOpen()&&F3.ready){state="idle";$("rnd").disabled=false;$("route").textContent=tr("Der Mond","The Moon");
       setTab("moon");toast(tr("Seltener Treffer: eine Mondmission mit der Saturn V","Rare roll: a Moon mission with the Saturn V"));return}
     ready(ok[Math.floor(Math.random()*ok.length)])},1500);
