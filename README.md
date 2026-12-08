@@ -40,6 +40,14 @@
 2. Tap **Share**, then **"Add to Home Screen"**.
 3. Lernflug then opens full screen like a native app, with its own icon.
 
+## Desktop app (Windows)
+
+Grab **`Lernflug-Windows.exe`** from the [latest release](https://github.com/narim9n/Learning-app/releases/latest) and double-click it. You don't need to install anything, and it works **offline**: all maps, textures and libraries are included.
+
+- It is built with [Neutralinojs](https://neutralino.js.org/) and runs in the Edge WebView2 that ships with Windows 10 and 11.
+- The app isn't code-signed, so Windows SmartScreen may warn you. Click **More info → Run anyway**.
+- **New releases:** push a tag such as `v1.1.0`, and GitHub Actions builds the app and attaches it to a release (see `.github/workflows/release.yml`). To build by hand, run `node desktop/prepare.mjs`, then in `desktop/` run `npx @neutralinojs/neu update --latest` and `npx @neutralinojs/neu build --release`.
+
 ## Files
 
 | File | Contents |
@@ -49,6 +57,7 @@
 | `mond.js` | Moon mission: phases, mission clock, launch and landing scenes |
 | `icon.png` | Home screen icon |
 | `models/` | Optional real 3D aircraft models (see `models/README.txt`) |
+| `desktop/` | Desktop build: offline bundling script and Neutralino config |
 
 Your progress (study time, kudos, mission state) is stored only in your device's browser.
 

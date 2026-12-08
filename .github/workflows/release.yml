@@ -1,0 +1,70 @@
+# Baut die Desktop-Version (Neutralinojs, offline) und veröffentlicht sie als GitHub-Release.
+# Auslösen: einen Tag wie v1.0.0 pushen  –  oder manuell unter Actions → "Desktop release" → Run workflow.
+name: Desktop release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: App mit allen Bibliotheken und Karten zusammenstellen (offline)
+        run: node desktop/prepare.mjs
+
+      - name: Neutralino-Binaries holen und bauen
+        working-directory: desktop
+        run: |
+          npx -y @neutralinojs/neu update --latest
+          # einzelne .exe mit eingebetteten Dateien; ältere CLI-Versionen kennen den Schalter nicht
+          npx -y @neutralinojs/neu build --release --embed-resources || npx -y @neutralinojs/neu build --release
+          ls -laR dist
+
+      - name: Release-Dateien zusammenstellen
+        run: |
+          set -e
+          mkdir -p out
+          D=desktop/dist/Lernflug
+          cp "$D/Lernflug-win_x64.exe" out/Lernflug-Windows.exe
+          # Falls die Dateien nicht in die .exe eingebettet wurden, liegt resources.neu daneben: dann als ZIP ausliefern
+          if [ -f "$D/resources.neu" ]; then
+            (cd "$D" && zip -9 "$GITHUB_WORKSPACE/out/Lernflug-Windows.zip" Lernflug-win_x64.exe resources.neu)
+            rm out/Lernflug-Windows.exe
+          fi
+          for b in linux_x64 mac_universal mac_x64 mac_arm64; do
+            f=$(ls "$D" | grep -E "^Lernflug-$b$" || true)
+            if [ -n "$f" ]; then
+              (cd "$D" && zip -9 "$GITHUB_WORKSPACE/out/Lernflug-$b.zip" "$f" $( [ -f resources.neu ] && echo resources.neu ))
+            fi
+          done
+          ls -la out
+
+      - name: Release veröffentlichen
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || format('build-{0}', github.run_number) }}
+          name: Lernflug ${{ github.ref_type == 'tag' && github.ref_name || format('Build {0}', github.run_number) }}
+          files: out/*
+          body: |
+            ## ✈ Lernflug for desktop
+
+            **Windows:** download `Lernflug-Windows.exe` (or the `.zip`, unpack it) and double-click it. No installation needed, and it works **offline** – all maps, textures and libraries are included.
+
+            - Uses the Microsoft Edge WebView2 that ships with Windows 10 and 11.
+            - Windows SmartScreen may warn because the app is not code-signed: click **More info → Run anyway**.
+            - Your progress (study time, kudos, Moon mission) is stored locally on your PC.
+
+            **Linux / macOS:** the zips contain the matching binaries (unsigned; on macOS, right-click → Open the first time).
+
+            Prefer the browser? The web version is at https://narim9n.github.io/Learning-app/

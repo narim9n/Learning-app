@@ -1,3 +1,8 @@
 .DS_Store
 Thumbs.db
 .claude/
+desktop/app/
+desktop/bin/
+desktop/dist/
+desktop/.tmp/
+desktop/node_modules/
