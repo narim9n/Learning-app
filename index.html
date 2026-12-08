@@ -14,9 +14,9 @@ h1{font-size:20px;margin:4px 0 0;letter-spacing:3px;font-weight:600;text-transfo
 #c{touch-action:none;cursor:grab;margin:4px 0;position:relative;z-index:2}
 #stage{position:relative}#sc{position:absolute;left:0;top:4px;display:none;transition:opacity .6s;cursor:pointer;border-radius:18px;z-index:6}
 #c3{position:absolute;left:0;top:4px;display:none;border-radius:18px;touch-action:none;cursor:grab}
-#cam{position:absolute;right:6px;top:50%;transform:translateY(-50%);z-index:4;flex:none;width:54px;padding:8px 0;border-radius:27px;background:rgba(8,12,26,.6);backdrop-filter:blur(6px);display:flex;flex-direction:column;align-items:center;gap:2px}
-#cam b{font-size:28px;line-height:24px;font-weight:300}#cam small{font-size:9px;color:#c3cce0}
-#cam:active{transform:translateY(-50%) scale(.92)}
+.camrow{display:flex;justify-content:center;align-items:center;gap:8px;margin:0 0 10px}
+.camrow button{flex:none;padding:10px 22px}#camN{width:46px;padding:10px 0;font-size:18px;line-height:1}
+.camrow:before{content:"";width:46px;flex:none}
 #info{z-index:5;position:absolute;left:6px;right:6px;bottom:10px;background:rgba(8,12,26,.92);border:1px solid rgba(255,255,255,.15);border-radius:14px;padding:10px 12px;font-size:13px;display:none;line-height:1.5}
 #info button{padding:8px;margin-top:6px;font-size:13px;width:100%;text-align:left}
 button.on{background:rgba(255,122,77,.25);border-color:#ff7a4d}
@@ -47,8 +47,9 @@ select option{color:#000}
 </head>
 <body>
 <h1>✈ Lernflug</h1>
-<div id="stage"><canvas id="c"></canvas><canvas id="c3"></canvas><button id="cam" title="Ansicht wechseln"><b>›</b><small>Verfolger</small></button><div id="info"></div><canvas id="sc"></canvas></div>
+<div id="stage"><canvas id="c"></canvas><canvas id="c3"></canvas><div id="info"></div><canvas id="sc"></canvas></div>
 <div class="panel">
+  <div class="camrow"><button id="cam" class="on">🌍 Globus</button><button id="camN" title="Ansicht wechseln">›</button></div>
   <div class="route" id="route">Wohin geht die Reise?</div>
   <div class="time" id="time">–</div>
   <div class="sub" id="sub">Wähle ein Flugzeug und würfle ein Ziel.</div>
@@ -392,9 +393,9 @@ function goTo(i){$("info").style.display="none";if(!busy())ready(A[i])}
 
 function setCam(m){
   if(m!=="globe"&&!F3.ready){$("sub").textContent="3D-Ansicht nicht verfügbar (three.js nicht geladen – Internet?).";return}
-  F3.mode=m;$("cam").querySelector("small").textContent=m==="globe"?"Verfolger":"Globus"}
-// Pfeil am Globus: wechselt zwischen Globus und Verfolger-Kamera
-$("cam").onclick=()=>setCam(F3.mode==="globe"?"chase":"globe");
+  F3.mode=m;$("cam").textContent=m==="globe"?"🌍 Globus":"🎮 Verfolger"}
+// Knopf zeigt die aktuelle Ansicht, der Pfeil daneben wechselt zwischen Globus und Verfolger
+$("cam").onclick=$("camN").onclick=()=>setCam(F3.mode==="globe"?"chase":"globe");
 updDest();
 </script>
 <script type="module">
