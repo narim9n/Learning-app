@@ -14,6 +14,9 @@ h1{font-size:20px;margin:4px 0 0;letter-spacing:3px;font-weight:600;text-transfo
 #c{touch-action:none;cursor:grab;margin:4px 0;position:relative;z-index:2}
 #stage{position:relative}#sc{position:absolute;left:0;top:4px;display:none;transition:opacity .6s;cursor:pointer;border-radius:18px;z-index:6}
 #c3{position:absolute;left:0;top:4px;display:none;border-radius:18px;touch-action:none;cursor:grab}
+#cam{position:absolute;right:6px;top:50%;transform:translateY(-50%);z-index:4;flex:none;width:54px;padding:8px 0;border-radius:27px;background:rgba(8,12,26,.6);backdrop-filter:blur(6px);display:flex;flex-direction:column;align-items:center;gap:2px}
+#cam b{font-size:28px;line-height:24px;font-weight:300}#cam small{font-size:9px;color:#c3cce0}
+#cam:active{transform:translateY(-50%) scale(.92)}
 #info{z-index:5;position:absolute;left:6px;right:6px;bottom:10px;background:rgba(8,12,26,.92);border:1px solid rgba(255,255,255,.15);border-radius:14px;padding:10px 12px;font-size:13px;display:none;line-height:1.5}
 #info button{padding:8px;margin-top:6px;font-size:13px;width:100%;text-align:left}
 button.on{background:rgba(255,122,77,.25);border-color:#ff7a4d}
@@ -44,9 +47,8 @@ select option{color:#000}
 </head>
 <body>
 <h1>✈ Lernflug</h1>
-<div id="stage"><canvas id="c"></canvas><canvas id="c3"></canvas><div id="info"></div><canvas id="sc"></canvas></div>
+<div id="stage"><canvas id="c"></canvas><canvas id="c3"></canvas><button id="cam" title="Ansicht wechseln"><b>›</b><small>Verfolger</small></button><div id="info"></div><canvas id="sc"></canvas></div>
 <div class="panel">
-  <div class="row" style="margin:0 0 10px"><button id="camG" class="on">🌍 Globus</button><button id="camB">🦅 Vogel</button><button id="camC">🎮 Verfolger</button></div>
   <div class="route" id="route">Wohin geht die Reise?</div>
   <div class="time" id="time">–</div>
   <div class="sub" id="sub">Wähle ein Flugzeug und würfle ein Ziel.</div>
@@ -390,8 +392,9 @@ function goTo(i){$("info").style.display="none";if(!busy())ready(A[i])}
 
 function setCam(m){
   if(m!=="globe"&&!F3.ready){$("sub").textContent="3D-Ansicht nicht verfügbar (three.js nicht geladen – Internet?).";return}
-  F3.mode=m;[["camG","globe"],["camB","bird"],["camC","chase"]].forEach(a=>$(a[0]).classList.toggle("on",a[1]===m))}
-$("camG").onclick=()=>setCam("globe");$("camB").onclick=()=>setCam("bird");$("camC").onclick=()=>setCam("chase");
+  F3.mode=m;$("cam").querySelector("small").textContent=m==="globe"?"Verfolger":"Globus"}
+// Pfeil am Globus: wechselt zwischen Globus und Verfolger-Kamera
+$("cam").onclick=()=>setCam(F3.mode==="globe"?"chase":"globe");
 updDest();
 </script>
 <script type="module">
@@ -439,7 +442,7 @@ function setModel(a){
   const fit=o=>{if(pk!==id)return;const b=new THREE.Box3().setFromObject(o),z=b.getSize(new THREE.Vector3()),c=b.getCenter(new THREE.Vector3());o.position.sub(c);
     const w=new THREE.Group();w.add(o);w.scale.setScalar(len/Math.max(z.x,z.z));w.rotation.y=ROT_Y*Math.PI/180;while(P.children.length)P.remove(P.children[0]);P.add(w)};
   fit(proc(a));
-  new GLTFLoader().load("models/"+id+".glb",g=>fit(g.scene),undefined,()=>{});
+  try{new GLTFLoader().load("models/"+id+".glb",g=>fit(g.scene),undefined,()=>{})}catch(_){}
 }
 const qd=new THREE.Quaternion(),qt=new THREE.Quaternion();let A0=new THREE.Vector3(1,0,0),line=null,key="",sz=0,lastMode="";
 // Start-/Zielpunkte auf der Erde
@@ -503,11 +506,9 @@ function loop(){
   fw.addScaledVector(up,-fw.dot(up)).normalize();
   P.matrix.makeBasis(new THREE.Vector3().crossVectors(up,fw),up,fw).setPosition(p);P.matrixWorldNeedsUpdate=true;
   // Kamera-Versatz im Flugzeug-System (x rechts, y oben, z vorn), gedreht durch Ziehen und skaliert durch Zoom
-  const rt=new THREE.Vector3().crossVectors(up,fw),bird=F.mode==="bird";
-  const eu=new THREE.Euler(orb.pitch,orb.yaw,0,"YXZ"),o=new THREE.Vector3(0,bird?.45:.05,bird?-.1:-.13).applyEuler(eu).multiplyScalar(orb.zoom);
-  let cp=p.clone().addScaledVector(rt,o.x).addScaledVector(up,o.y).addScaledVector(fw,o.z),look=p.clone().addScaledVector(fw,.04),cu=up;
-  if(bird){const f=new THREE.Vector3(0,0,1).applyEuler(new THREE.Euler(0,orb.yaw,0));cu=new THREE.Vector3().addScaledVector(rt,f.x).addScaledVector(fw,f.z)}
-  if(lastMode!==F.mode)cam.position.copy(cp);else cam.position.lerp(cp,.15);
+  const rt=new THREE.Vector3().crossVectors(up,fw);
+  const eu=new THREE.Euler(orb.pitch,orb.yaw,0,"YXZ"),o=new THREE.Vector3(0,.05,-.13).applyEuler(eu).multiplyScalar(orb.zoom);
+  let cp=p.clone().addScaledVector(rt,o.x).addScaledVector(up,o.y).addScaledVector(fw,o.z),look=p.clone().addScaledVector(fw,.04),cu=up;  if(lastMode!==F.mode)cam.position.copy(cp);else cam.position.lerp(cp,.15);
   lastMode=F.mode;cam.up.copy(cu);cam.lookAt(look);R.render(S,cam);
 }
 F.ready=true;loop();
