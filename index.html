@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Lernflug</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:radial-gradient(ellipse at 50% 0%,#14264a 0%,#070b17 70%);color:#eef2fb;font-family:system-ui,-apple-system,Segoe UI,sans-serif;display:flex;flex-direction:column;align-items:center;padding:calc(env(safe-area-inset-top,0px) + 12px) 12px calc(env(safe-area-inset-bottom,0px) + 16px);position:relative;overflow-x:hidden}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.7;background-image:radial-gradient(1px 1px at 12% 20%,#fff,transparent),radial-gradient(1px 1px at 80% 12%,#fff,transparent),radial-gradient(1.5px 1.5px at 30% 70%,#cfe3ff,transparent),radial-gradient(1px 1px at 65% 55%,#fff,transparent),radial-gradient(1px 1px at 90% 80%,#fff,transparent),radial-gradient(1px 1px at 8% 88%,#fff,transparent),radial-gradient(1.5px 1.5px at 50% 8%,#cfe3ff,transparent);animation:tw 6s ease-in-out infinite alternate}
+@keyframes tw{from{opacity:.35}to{opacity:.9}}
+h1{font-size:20px;margin:4px 0 0;letter-spacing:3px;font-weight:600;text-transform:uppercase;position:relative}
+canvas{touch-action:none;cursor:grab;margin:4px 0;position:relative}
+.panel{width:100%;max-width:560px;background:rgba(255,255,255,.06);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.1);border-radius:20px;padding:16px;position:relative}
+.route{text-align:center;font-size:19px;min-height:26px;transition:opacity .3s}
+.time{text-align:center;font-size:48px;font-weight:200;font-variant-numeric:tabular-nums;margin:4px 0;letter-spacing:1px}
+.sub{text-align:center;color:#93a0bd;font-size:14px;min-height:20px}
+.bar{height:5px;background:rgba(255,255,255,.1);border-radius:3px;margin:12px 0 4px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff7a4d,#ffc36b);box-shadow:0 0 10px #ff7a4d}
+.row{display:flex;gap:8px;margin-top:10px}
+button,select{font:inherit;color:#eef2fb;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:13px;flex:1;transition:transform .15s,background .2s}
+button:active{transform:scale(.96)}
+button.p{background:linear-gradient(135deg,#ff7a4d,#ff4d6d);border:0;font-weight:700}
+button:disabled{opacity:.35}
+select option{color:#000}
+.sel{display:flex;gap:8px;margin-top:10px}
+.sel label{flex:1;font-size:12px;color:#93a0bd}
+.sel select{width:100%;margin-top:4px;padding:10px}
+.stats{margin-top:12px;text-align:center;font-size:13px;color:#93a0bd}
+.pop{animation:pop .5s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{from{transform:scale(.7);opacity:0}to{transform:scale(1);opacity:1}}
+</style>
+</head>
+<body>
+<h1>✈ Lernflug</h1>
+<canvas id="c"></canvas>
+<div class="panel">
+  <div class="route" id="route">Wohin geht die Reise?</div>
+  <div class="time" id="time">–</div>
+  <div class="sub" id="sub">Würfle ein Ziel – die Flugdauer ist deine Lernzeit.</div>
+  <div class="bar"><i id="bar"></i></div>
+  <div class="row"><button id="rnd">🎲 Zufallsziel</button><button id="go" class="p" disabled>Abflug</button></div>
+  <div class="sel">
+    <label>Startort<select id="from"></select></label>
+    <label>Max. Flugdauer<select id="max"><option value="2">2 Std.</option><option value="5">5 Std.</option><option value="9">9 Std.</option><option value="99" selected>egal</option></select></label>
+  </div>
+  <div class="stats" id="stats"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+<script>
+// [Name, Breite, Länge]
+const C=[["Berlin",52.5,13.4],["London",51.5,-0.1],["Paris",48.9,2.4],["Madrid",40.4,-3.7],["Lissabon",38.7,-9.1],["Rom",41.9,12.5],["Athen",38,23.7],["Istanbul",41,29],["Reykjavik",64.1,-21.9],["Oslo",59.9,10.8],["Helsinki",60.2,24.9],["Moskau",55.8,37.6],["Kairo",30,31.2],["Marrakesch",31.6,-8],["Lagos",6.5,3.4],["Accra",5.6,-0.2],["Nairobi",-1.3,36.8],["Addis Abeba",9,38.7],["Kapstadt",-33.9,18.4],["Johannesburg",-26.2,28],["Antananarivo",-18.9,47.5],["Dubai",25.2,55.3],["Riad",24.7,46.7],["Teheran",35.7,51.4],["Tel Aviv",32.1,34.8],["Delhi",28.6,77.2],["Mumbai",19.1,72.9],["Kathmandu",27.7,85.3],["Colombo",6.9,79.9],["Dhaka",23.8,90.4],["Bangkok",13.8,100.5],["Singapur",1.35,103.8],["Jakarta",-6.2,106.8],["Manila",14.6,121],["Hanoi",21,105.8],["Hongkong",22.3,114.2],["Peking",39.9,116.4],["Shanghai",31.2,121.5],["Seoul",37.6,127],["Tokio",35.7,139.7],["Ulaanbaatar",47.9,106.9],["Almaty",43.2,76.9],["Taschkent",41.3,69.2],["Wladiwostok",43.1,131.9],["Jakutsk",62,129.7],["Sydney",-33.9,151.2],["Melbourne",-37.8,145],["Perth",-31.9,115.9],["Darwin",-12.5,130.8],["Auckland",-36.8,174.8],["Fidschi (Suva)",-18.1,178.4],["Papeete",-17.5,-149.6],["Honolulu",21.3,-157.8],["Anchorage",61.2,-149.9],["Vancouver",49.3,-123.1],["Los Angeles",34,-118.2],["San Francisco",37.8,-122.4],["Denver",39.7,-105],["Mexiko-Stadt",19.4,-99.1],["Chicago",41.9,-87.6],["Toronto",43.7,-79.4],["New York",40.7,-74],["Miami",25.8,-80.2],["Havanna",23.1,-82.4],["Panama-Stadt",9,-79.5],["Bogotá",4.7,-74.1],["Quito",-0.2,-78.5],["Lima",-12,-77],["La Paz",-16.5,-68.1],["Santiago",-33.4,-70.7],["Buenos Aires",-34.6,-58.4],["Rio de Janeiro",-22.9,-43.2],["Manaus",-3.1,-60],["Nuuk",64.2,-51.7],["Longyearbyen",78.2,15.6]].sort((a,b)=>a[0].localeCompare(b[0],"de"));
+
+const $=i=>document.getElementById(i);
+const cv=$("c"),ctx=cv.getContext("2d");
+const proj=d3.geoOrthographic().clipAngle(90).rotate([-13,-30]);
+const path=d3.geoPath(proj,ctx);
+const grat=d3.geoGraticule10();
+let land=null,borders=null,size=300,R=140,tween=null,dragging=false;
+
+const fromSel=$("from");
+C.forEach((c,i)=>{const o=document.createElement("option");o.value=i;o.textContent=c[0];fromSel.appendChild(o)});
+fromSel.value=C.findIndex(c=>c[0]==="Berlin");
+
+const rad=x=>x*Math.PI/180;
+const ll=c=>[c[2],c[1]];
+const km=(a,b)=>d3.geoDistance(ll(a),ll(b))*6371;
+const mins=(a,b)=>Math.round(km(a,b)/850*60+20);
+const fmt=m=>Math.floor(m/60)+" Std. "+String(Math.round(m%60)).padStart(2,"0")+" Min.";
+const clock=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/3600)+":"+String(Math.floor(s%3600/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")};
+const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+
+// Zustand
+let state="idle",dest=null,total=0,startAt=0,endAt=0,landedAt=0,progress=0;
+let stored=0,flights=0;
+try{stored=parseFloat(localStorage.getItem("lf_min"))||0;flights=parseInt(localStorage.getItem("lf_n"))||0}catch(e){}
+const stats=()=>{$("stats").textContent="Bisher gelernt: "+fmt(stored)+"  ·  "+flights+" Flüge"};stats();
+
+function resize(){
+  size=Math.min(innerWidth-24,560);const dpr=window.devicePixelRatio||1;
+  cv.width=cv.height=size*dpr;cv.style.width=cv.style.height=size+"px";
+  ctx.setTransform(dpr,0,0,dpr,0,0);R=size/2*.88;proj.translate([size/2,size/2]).scale(R);
+}
+addEventListener("resize",resize);resize();
+
+d3.json("https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-110m.json").then(w=>{
+  land=topojson.feature(w,w.objects.land);
+  borders=topojson.mesh(w,w.objects.countries,(a,b)=>a!==b);
+}).catch(()=>{$("sub").textContent="Weltkarte konnte nicht geladen werden (Internet?)."});
+
+// Globus drehen per Ziehen
+d3.select(cv).call(d3.drag().on("start",()=>{dragging=true;tween=null}).on("drag",e=>{
+  const r=proj.rotate(),k=.4*(140/R);
+  proj.rotate([r[0]+e.dx*k,Math.max(-80,Math.min(80,r[1]-e.dy*k)),0]);
+}).on("end",()=>{dragging=false}));
+
+function turnTo(lon,lat,ms){
+  const r0=proj.rotate();let dl=((-lon-r0[0]+540)%360)-180;
+  tween={t0:performance.now(),ms,r0,dl,lat0:r0[1],dlat:-lat-r0[1]};
+}
+
+function plane(p,ang,s){
+  ctx.save();ctx.translate(p[0],p[1]);ctx.rotate(ang);ctx.scale(s,s);
+  ctx.shadowColor="#ffb36b";ctx.shadowBlur=12;ctx.fillStyle="#fff";
+  ctx.beginPath();ctx.moveTo(9,0);ctx.lineTo(-2,-2);ctx.lineTo(-3,-8);ctx.lineTo(-5,-8);ctx.lineTo(-5,-2);ctx.lineTo(-9,-1.5);ctx.lineTo(-9,1.5);ctx.lineTo(-5,2);ctx.lineTo(-5,8);ctx.lineTo(-3,8);ctx.lineTo(-2,2);ctx.closePath();ctx.fill();ctx.restore();
+}
+
+function frame(now){
+  const cx=size/2,cy=size/2;
+  // Rotation
+  if(tween){
+    const t=Math.min(1,(now-tween.t0)/tween.ms),e=ease(t);
+    proj.rotate([tween.r0[0]+tween.dl*e,tween.lat0+tween.dlat*e,0]);
+    if(t>=1)tween=null;
+  }else if(state==="rolling"){const r=proj.rotate();proj.rotate([r[0]+5,r[1]*.95,0])}
+  else if(state==="flying"&&!dragging){
+    const p=cur(progress),r=proj.rotate(),dl=((-p[0]-r[0]+540)%360)-180;
+    proj.rotate([r[0]+dl*.04,r[1]+(-p[1]-r[1])*.04,0]);
+  }else if(!dragging&&state!=="ready"&&state!=="landed"){const r=proj.rotate();proj.rotate([r[0]+.08,r[1],0])}
+
+  ctx.clearRect(0,0,size,size);
+  // Atmosphäre
+  let g=ctx.createRadialGradient(cx,cy,R*.97,cx,cy,R*1.16);
+  g.addColorStop(0,"rgba(90,170,255,.55)");g.addColorStop(1,"rgba(90,170,255,0)");
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(cx,cy,R*1.16,0,7);ctx.fill();
+  // Ozean
+  g=ctx.createRadialGradient(cx-R*.35,cy-R*.35,R*.1,cx,cy,R);
+  g.addColorStop(0,"#245a96");g.addColorStop(1,"#0a1a38");
+  ctx.fillStyle=g;ctx.beginPath();path({type:"Sphere"});ctx.fill();
+  ctx.strokeStyle="rgba(255,255,255,.06)";ctx.lineWidth=.6;ctx.beginPath();path(grat);ctx.stroke();
+  if(land){
+    ctx.fillStyle="#3f8a6e";ctx.beginPath();path(land);ctx.fill();
+    ctx.strokeStyle="rgba(8,24,40,.45)";ctx.lineWidth=.5;ctx.beginPath();path(borders);ctx.stroke();
+  }
+  // Licht/Schatten
+  g=ctx.createRadialGradient(cx-R*.4,cy-R*.4,R*.2,cx,cy,R*1.05);
+  g.addColorStop(0,"rgba(255,255,255,.12)");g.addColorStop(.6,"rgba(0,0,0,0)");g.addColorStop(1,"rgba(0,0,10,.5)");
+  ctx.fillStyle=g;ctx.beginPath();path({type:"Sphere"});ctx.fill();
+
+  // Route
+  if(dest){
+    const f=C[fromSel.value],a=ll(f),b=ll(dest);
+    ctx.lineWidth=1.4;ctx.setLineDash([4,5]);ctx.lineDashOffset=-now/60;
+    ctx.strokeStyle="rgba(255,255,255,.55)";ctx.beginPath();path({type:"LineString",coordinates:[a,b]});ctx.stroke();
+    ctx.setLineDash([]);
+    if(state==="flying"||state==="landed"){
+      const p=cur(progress);ctx.lineWidth=2.6;ctx.strokeStyle="#ff9a5c";ctx.shadowColor="#ff7a4d";ctx.shadowBlur=10;
+      ctx.beginPath();path({type:"LineString",coordinates:[a,p]});ctx.stroke();ctx.shadowBlur=0;
+    }
+    const vis=c=>d3.geoDistance(c,[-proj.rotate()[0],-proj.rotate()[1]])<Math.PI/2;
+    const pulse=(Math.sin(now/300)+1)/2;
+    if(vis(a)){const q=proj(a);ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(q[0],q[1],3.5,0,7);ctx.fill();label(q,f[0])}
+    if(vis(b)){const q=proj(b);
+      ctx.strokeStyle="rgba(255,122,77,"+(.9-pulse*.6)+")";ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(q[0],q[1],5+pulse*8,0,7);ctx.stroke();
+      ctx.fillStyle="#ff7a4d";ctx.beginPath();ctx.arc(q[0],q[1],4,0,7);ctx.fill();label(q,dest[0]);
+      if(state==="landed"){for(let i=0;i<3;i++){const t=((now-landedAt)/1800-i*.18);if(t>0&&t<1){ctx.strokeStyle="rgba(255,200,120,"+(1-t)+")";ctx.lineWidth=2;ctx.beginPath();ctx.arc(q[0],q[1],t*60,0,7);ctx.stroke()}}}
+    }
+    if(state==="flying"||state==="ready"){
+      const pr=state==="flying"?progress:0,p=cur(pr),p2=cur(Math.min(1,pr+.01)===pr?pr-.01:pr+.01);
+      if(vis(p)){const q=proj(p),q2=proj(p2);let ang=Math.atan2(q2[1]-q[1],q2[0]-q[0]);if(pr>=.99||pr+.01>1)ang+=Math.PI;if(state==="ready"||pr===0)ang=Math.atan2(proj(b)[1]-q[1],proj(b)[0]-q[0]);
+        const bob=1+.06*Math.sin(now/250);plane(q,ang,bob*(size/380+.5));}
+    }
+  }
+  requestAnimationFrame(frame);
+}
+function label(q,t){ctx.font="600 12px system-ui,sans-serif";ctx.textAlign="left";ctx.shadowColor="#000";ctx.shadowBlur=4;ctx.fillStyle="#fff";ctx.fillText(t,q[0]+8,q[1]-8);ctx.shadowBlur=0}
+function cur(t){return d3.geoInterpolate(ll(C[fromSel.value]),ll(dest))(t)}
+requestAnimationFrame(frame);
+
+// Würfeln
+$("rnd").onclick=()=>{
+  if(state==="flying"||state==="rolling")return;
+  const f=C[fromSel.value],mx=parseFloat($("max").value)*60;
+  const ok=C.filter(c=>c!==f&&mins(f,c)<=mx);
+  if(!ok.length){$("sub").textContent="Nichts in Reichweite – erhöhe die Maximaldauer.";return}
+  state="rolling";tween=null;$("go").disabled=true;$("rnd").disabled=true;dest=null;$("bar").style.width="0";
+  $("sub").textContent="Ziel wird ausgewürfelt …";
+  const iv=setInterval(()=>{const c=C[Math.floor(Math.random()*C.length)];$("route").textContent="🌍 "+c[0];$("time").textContent="…"},70);
+  setTimeout(()=>{
+    clearInterval(iv);dest=ok[Math.floor(Math.random()*ok.length)];total=mins(f,dest);progress=0;
+    const m=d3.geoInterpolate(ll(f),ll(dest))(.5);turnTo(m[0],m[1],1500);
+    state="ready";$("rnd").disabled=false;$("go").disabled=false;$("go").textContent="Abflug";
+    $("route").textContent=f[0]+" → "+dest[0];$("route").classList.remove("pop");void $("route").offsetWidth;$("route").classList.add("pop");
+    $("time").textContent=fmt(total);$("sub").textContent="Das ist deine Lernzeit. Bereit?";
+  },1500);
+};
+
+// Flug
+let iv2=null;
+$("go").onclick=()=>{
+  if(state==="flying"){clearInterval(iv2);state="ready";progress=0;$("go").textContent="Abflug";$("rnd").disabled=false;$("time").textContent=fmt(total);$("bar").style.width="0";$("sub").textContent="Flug abgebrochen.";return}
+  state="flying";startAt=Date.now();endAt=startAt+total*60000;progress=0;
+  $("go").textContent="Abbrechen";$("rnd").disabled=true;$("sub").textContent="Im Flug – bleib fokussiert ✈";
+  iv2=setInterval(()=>{
+    progress=Math.min(1,(Date.now()-startAt)/(endAt-startAt));
+    $("time").textContent=clock((endAt-Date.now())/1000);$("bar").style.width=progress*100+"%";
+    if(progress>=1){
+      clearInterval(iv2);state="landed";landedAt=performance.now();stored+=total;flights++;
+      try{localStorage.setItem("lf_min",stored);localStorage.setItem("lf_n",flights)}catch(e){}
+      stats();$("time").textContent="Gelandet! 🛬";$("time").classList.add("pop");
+      $("sub").textContent="Willkommen in "+dest[0]+" – "+fmt(total)+" gelernt.";
+      $("go").textContent="Abflug";$("go").disabled=true;$("rnd").disabled=false;
+      setTimeout(()=>$("time").classList.remove("pop"),600);
+    }
+  },250);
+};
+</script>
+</body>
+</html>
