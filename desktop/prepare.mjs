@@ -20,7 +20,11 @@ const FILES=[
   "npm/three-globe@2.41.12/example/img/earth-blue-marble.jpg",
   "npm/three-globe@2.41.12/example/img/earth-topology.png",
   "npm/three-globe@2.41.12/example/img/earth-water.png",
-  "gh/mrdoob/three.js@r160/examples/textures/planets/moon_1024.jpg"
+  "gh/mrdoob/three.js@r160/examples/textures/planets/moon_1024.jpg",
+  "npm/@fontsource/ibm-plex-sans@5.1.1/files/ibm-plex-sans-latin-400-normal.woff2",
+  "npm/@fontsource/ibm-plex-sans@5.1.1/files/ibm-plex-sans-latin-500-normal.woff2",
+  "npm/@fontsource/ibm-plex-mono@5.1.1/files/ibm-plex-mono-latin-400-normal.woff2",
+  "npm/@fontsource/ibm-plex-mono@5.1.1/files/ibm-plex-mono-latin-500-normal.woff2"
 ];
 
 if(existsSync(app))rmSync(app,{recursive:true,force:true});

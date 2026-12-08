@@ -73,8 +73,8 @@ function launchScene(){return new Promise(res=>{
     smoke.forEach(p=>{const a=Math.min(1,t/1.5)*Math.max(.15,1-h/300),x=W/2+p[0]*(30+t*28)*s*p[2],r=(6+t*7)*s*p[2];g.fillStyle="rgba(235,232,228,"+.55*a+")";g.beginPath();g.arc(x,gy-r*.35-p[1]*8*s,r,0,7);g.fill()});
     g.save();g.translate(W/2,ry);g.scale(s,-s);drawSaturn(g,0);g.restore();
     const T=lift>0?"T+ 0:00:0"+Math.floor(lift):"T− 0:00:0"+Math.ceil(8.9*(1.6-t)/1.6);
-    g.textAlign="center";g.fillStyle="#fff";g.font="600 14px system-ui,sans-serif";g.fillText("Apollo 11 · Saturn V · LC-39A · "+T,W/2,H*.07);
-    g.font="11px system-ui,sans-serif";g.fillStyle="rgba(255,255,255,.6)";g.fillText(lift>0?tr("Abheben! Der Turm ist nach etwa 12 Sekunden passiert.","Liftoff! The tower is cleared after about 12 seconds."):tr("Zündung der fünf F-1-Triebwerke …","Ignition of the five F-1 engines …"),W/2,H*.07+18);
+    g.textAlign="center";g.fillStyle="#fff";g.font="500 14px Plex,system-ui,sans-serif";g.fillText("Apollo 11 · Saturn V · LC-39A · "+T,W/2,H*.07);
+    g.font="12px Plex,system-ui,sans-serif";g.fillStyle="rgba(255,255,255,.6)";g.fillText(lift>0?tr("Abheben · nach etwa 12 Sekunden ist der Turm passiert","Liftoff · the tower is cleared after about 12 seconds"):tr("Zündung der fünf F-1-Triebwerke …","Ignition of the five F-1 engines …"),W/2,H*.07+18);
     g.fillText(tr("Tippen zum Überspringen","Tap to skip"),W/2,H*.07+34);
     if(t>9)fin();else requestAnimationFrame(loop)})(t0)})}
 
@@ -104,9 +104,9 @@ function landScene(){return new Promise(res=>{
     g.fillStyle="#c5c7c9";g.beginPath();g.moveTo(-2,3.6);g.lineTo(-2.2,5.4);g.lineTo(-1.2,6.6);g.lineTo(1.4,6.6);g.lineTo(2.1,5.2);g.lineTo(1.8,3.6);g.fill();
     g.fillStyle="#2a2d36";g.beginPath();g.moveTo(-1.6,5.6);g.lineTo(-1,6.2);g.lineTo(-.2,6.2);g.lineTo(-.4,5.5);g.fill();
     g.strokeStyle="#9a9ca0";g.lineWidth=.12;g.beginPath();g.moveTo(.6,6.6);g.lineTo(.6,7.6);g.stroke();g.restore();
-    g.textAlign="center";g.fillStyle="#fff";g.font="600 14px system-ui,sans-serif";
+    g.textAlign="center";g.fillStyle="#fff";g.font="500 14px Plex,system-ui,sans-serif";
     g.fillText(down?"„The Eagle has landed.“ – Neil Armstrong":tr("Eagle im Landeanflug · Höhe ","Eagle on final approach · altitude ")+Math.round(hh*4)+" m",W/2,H*.07);
-    g.font="11px system-ui,sans-serif";g.fillStyle="rgba(255,255,255,.6)";g.fillText(down?tr("Meer der Ruhe · 20. Juli 1969 · T+ 102:45:40","Sea of Tranquility · 20 July 1969 · T+ 102:45:40"):tr("Tippen zum Überspringen","Tap to skip"),W/2,H*.07+18);
+    g.font="12px Plex,system-ui,sans-serif";g.fillStyle="rgba(255,255,255,.6)";g.fillText(down?tr("Meer der Ruhe · 20. Juli 1969 · T+ 102:45:40","Sea of Tranquility · 20 July 1969 · T+ 102:45:40"):tr("Tippen zum Überspringen","Tap to skip"),W/2,H*.07+18);
     if(t>9)fin();else requestAnimationFrame(loop)})(t0)})}
 
 // ---------- Oberfläche ----------
@@ -114,14 +114,16 @@ let iv=null,scene=false;
 function ui(){
   const g=now(),i=phaseOf(g),p=PH[i],run=!!M.run;
   $("mClock").textContent="T+ "+clk(g);$("mBar").style.width=(g/TOTAL*100)+"%";
-  $("mPhase").textContent=M.done?tr("Mission erfüllt 🌕","Mission accomplished 🌕"):"Phase "+(i+1)+"/"+PH.length+" · "+p.n;
+  $("mPhase").textContent=M.done?tr("Mission erfüllt","Mission accomplished"):"Phase "+(i+1)+"/"+PH.length+" · "+p.n;
   const ev=EV.find(e=>e[0]>g);
-  $("mNext").textContent=M.done?tr("Du bist auf dem Mond gelandet – wie Apollo 11.","You landed on the Moon – just like Apollo 11."):ev?tr("Nächstes Ereignis: ","Next event: ")+ev[1]+tr(" in "," in ")+clk(ev[0]-g):"";
-  $("mList").innerHTML=PH.map((q,k)=>{const st=g>=q.t?"✓":k===i?"▶":"·",a=k?PH[k-1].t:0;return "<li class='"+(k===i&&!M.done?"cur":g>=q.t?"ok":"")+"'><span>"+st+" "+q.n+"</span><small>"+dur(q.t-a)+"</small></li>"}).join("");
-  const b=$("mGo");b.textContent=M.done?tr("🌕 Gelandet","🌕 Landed"):run?"⏸ Pause":g>0?tr("▶ Weiter","▶ Resume"):"🚀 Start";b.disabled=M.done||scene;
+  $("mNext").textContent=M.done?tr("Gelandet im Meer der Ruhe, wie Apollo 11","Landed in the Sea of Tranquility, like Apollo 11"):ev?tr("Nächstes Ereignis: ","Next event: ")+ev[1]+tr(" in "," in ")+clk(ev[0]-g):"";
+  $("mList").innerHTML=PH.map((q,k)=>{const a=k?PH[k-1].t:0;return "<li class='"+(k===i&&!M.done?"cur":g>=q.t?"ok":"")+"'><span>"+q.n+"</span><small>"+dur(q.t-a)+"</small></li>"}).join("");
+  // Knopf nur neu beschriften, wenn sich der Zustand ändert (sonst geht ein Klick mitten im Neuzeichnen verloren)
+  const b=$("mGo"),lb=M.done?["",tr("Gelandet","Landed")]:run?["pause","Pause"]:g>0?["play",tr("Weiter","Resume")]:["rocket","Start"];
+  if(b.dataset.k!==lb.join()){b.dataset.k=lb.join();window.setIco?setIco(b,lb[0],lb[1]):b.textContent=lb[1]}b.disabled=M.done||scene;
   $("mReset").disabled=run||scene;
   // Kudos-Vorschau: 1 Kudo je 10 Minuten wie bei Flügen
-  $("mInfo").textContent=tr("Gesamt ","Total ")+dur(TOTAL)+tr(" Lernzeit · ⭐ "," study time · ⭐ ")+Math.floor(TOTAL/600)+tr(" Kudos · bisher "," kudos · so far ")+Math.floor(g/600);
+  $("mInfo").textContent=tr("Gesamt ","Total ")+dur(TOTAL)+tr(" Lernzeit · "," study time · ")+Math.floor(TOTAL/600)+tr(" Kudos · bisher "," kudos · so far ")+Math.floor(g/600);
 }
 // Lernzeit und Kudos gutschreiben (für die Zeit seit dem letzten Gutschreiben)
 function credit(from,to){if(to<=from)return;window.LF_credit&&window.LF_credit((to-from)/60,Math.floor(to/600)-Math.floor(from/600))}
@@ -129,14 +131,14 @@ function tick(){
   const g=now();M.seen=Date.now();
   if(g>=TOTAL&&M.run){stop(true);return}
   // Meldung bei jedem Missionsereignis (Stufentrennung, TLI, Andocken …)
-  const ei=EV.filter(e=>e[0]<=g).length;if(tick.ei!==undefined&&ei>tick.ei&&window.LF_toast)window.LF_toast("🚀 T+ "+clk(EV[ei-1][0])+" · "+EV[ei-1][1]);tick.ei=ei;
+  const ei=EV.filter(e=>e[0]<=g).length;if(tick.ei!==undefined&&ei>tick.ei&&window.LF_toast)window.LF_toast("T+ "+clk(EV[ei-1][0])+" · "+EV[ei-1][1]);tick.ei=ei;
   if(Math.floor(Date.now()/5000)!==tick.k){tick.k=Math.floor(Date.now()/5000);save()}
   ui()}
 function start(){if(M.done||M.run||scene)return;
   const go=()=>{M.run=Date.now();M.seen=M.run;save();clearInterval(iv);iv=setInterval(tick,250);ui();window.LF_lock&&window.LF_lock(true)};
   if(M.get===0){scene=true;ui();launchScene().then(()=>{scene=false;go()})}else go()}
 function stop(fin){if(!M.run)return;const from=M.get,g=now();M.get=g;M.run=null;clearInterval(iv);credit(from,g);
-  if(fin||g>=TOTAL){M.done=true;save();scene=true;ui();landScene().then(()=>{scene=false;ui();window.LF_toast&&window.LF_toast(tr("🌕 Mondlandung geschafft! Die ganze Mission bringt "+Math.floor(TOTAL/600)+" Kudos.","🌕 Moon landing complete! The whole mission earns "+Math.floor(TOTAL/600)+" kudos."))})}
+  if(fin||g>=TOTAL){M.done=true;save();scene=true;ui();landScene().then(()=>{scene=false;ui();window.LF_toast&&window.LF_toast(tr("Mondlandung geschafft · die Mission bringt "+Math.floor(TOTAL/600)+" Kudos","Moon landing complete · the mission earns "+Math.floor(TOTAL/600)+" kudos"))})}
   else save();
   window.LF_lock&&window.LF_lock(false);ui()}
 function reset(){if(M.run)return;if(M.get>0&&!confirm(tr("Mission wirklich neu starten? Deine bisherige Missionszeit ist bereits als Lernzeit gutgeschrieben.","Really restart the mission? Your mission time so far has already been counted as study time.")))return;M={get:0,run:null,seen:0,done:false};save();ui()}
@@ -149,7 +151,7 @@ function init(){
   let resumed=false;
   if(M.run){const from=M.get,end=Math.max(M.run,Math.min(M.seen||M.run,Date.now()));M.get=Math.min(TOTAL,M.get+(end-M.run)/1000);M.run=null;save();credit(from,M.get);resumed=true}
   ui();
-  if(resumed)setTimeout(()=>window.LF_toast&&window.LF_toast(tr("🚀 Deine Mondmission wurde pausiert, weil die App geschlossen war. Weiter mit „Mondmission fortsetzen“.","🚀 Your Moon mission was paused because the app was closed. Use “Resume Moon mission” to continue.")),1200);
+  if(resumed)setTimeout(()=>window.LF_toast&&window.LF_toast(tr("Deine Mondmission wurde pausiert, weil die App geschlossen war","Your Moon mission was paused because the app was closed")),1200);
   addEventListener("pagehide",()=>{if(M.run){M.seen=Date.now();save()}});
 }
 // Zustand für die 3D-Ansicht

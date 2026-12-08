@@ -83,7 +83,7 @@ function drawSky(g,W,H,rot,cx,cy){
   cache.faint.forEach(s=>{const q=P(s.p);if(!q)return;const a=Math.max(.12,.85-(s.mag-3.5)*.3);g.fillStyle="rgba(220,230,255,"+a+")";const z=s.mag<4.3?1.4:1;g.fillRect(q[0],q[1],z,z)});
   g.strokeStyle="rgba(140,170,255,.13)";g.lineWidth=.7;g.beginPath();cache.lines.forEach(l=>{const a=P(l[0]),b=P(l[1]);if(a&&b&&Math.hypot(a[0]-b[0],a[1]-b[1])<k*.8){g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1])}});g.stroke();
   cache.stars.forEach(s=>{const q=P(s.p);if(!q)return;const r=Math.max(.7,2.3-s.mag*.55);g.fillStyle="rgba(255,255,255,"+Math.min(1,1.1-s.mag*.18)+")";g.beginPath();g.arc(q[0],q[1],r,0,7);g.fill()});
-  g.font="11px system-ui,sans-serif";g.textAlign="left";
+  g.font="12px Plex,system-ui,sans-serif";g.textAlign="left";
   cache.bodies.forEach(b=>{const q=P(b.p);if(!q)return;
     if(b.sun){gr=g.createRadialGradient(q[0],q[1],0,q[0],q[1],k*.18);gr.addColorStop(0,"rgba(255,244,200,.9)");gr.addColorStop(.12,"rgba(255,220,150,.35)");gr.addColorStop(1,"rgba(255,200,120,0)");g.fillStyle=gr;g.beginPath();g.arc(q[0],q[1],k*.18,0,7);g.fill();g.fillStyle="#fffbe8";g.beginPath();g.arc(q[0],q[1],b.r,0,7);g.fill()}
     else if(b.moon){// Mond mit echter Phase: beleuchtete Seite zeigt zur Sonne

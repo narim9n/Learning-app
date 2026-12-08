@@ -9,105 +9,133 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Lernflug">
-<meta name="theme-color" content="#070b17">
+<meta name="theme-color" content="#0b0d14">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
 <style>
+/* Lernflug – Nachtflug im Cockpit: ruhige Ink-Grauskala, ein Akzent (Landebahn-Bernstein), IBM Plex.
+   Raster 4 px · Radien: Kontrolle 10, Karte 12–16, Panel 16 · eine Kurve: cubic-bezier(.22,1,.36,1) */
+@font-face{font-family:"Plex";font-weight:400;font-display:swap;src:url(https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans@5.1.1/files/ibm-plex-sans-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Plex";font-weight:500;font-display:swap;src:url(https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans@5.1.1/files/ibm-plex-sans-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Plex Mono";font-weight:400;font-display:swap;src:url(https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-mono@5.1.1/files/ibm-plex-mono-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Plex Mono";font-weight:500;font-display:swap;src:url(https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-mono@5.1.1/files/ibm-plex-mono-latin-500-normal.woff2) format("woff2")}
+:root{
+  --deep:#07080d;--page:#0b0d14;--card:#11141c;--raised:#1a1e28;--line:rgba(238,240,245,.08);--line2:rgba(238,240,245,.14);
+  --t1:#eef0f5;--t2:#a3a9b8;--t3:#7a8296;--acc:#f2a93b;--acc-ink:#1a1206;--acc-h:#f6b856;
+  --ease:cubic-bezier(.22,1,.36,1);--sans:"Plex",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"Plex Mono",ui-monospace,"SF Mono",Consolas,monospace}
 *{box-sizing:border-box}
 html,body{margin:0;min-height:100%}
-body{background:radial-gradient(ellipse at 50% 0%,#14264a 0%,#070b17 70%);color:#eef2fb;font-family:system-ui,-apple-system,Segoe UI,sans-serif;display:flex;flex-direction:column;align-items:center;padding:calc(env(safe-area-inset-top,0px) + 12px) 12px calc(env(safe-area-inset-bottom,0px) + 16px);position:relative;overflow-x:hidden}
+body{background:var(--page);color:var(--t1);font:400 14px/20px var(--sans);display:flex;flex-direction:column;align-items:center;padding:calc(env(safe-area-inset-top,0px) + 12px) 12px calc(env(safe-area-inset-bottom,0px) + 16px);position:relative;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 #skybg{position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:-2;pointer-events:none}
-h1{font-size:20px;margin:4px 0 0;letter-spacing:3px;font-weight:600;text-transform:uppercase;position:relative}
-#c{touch-action:none;cursor:grab;margin:4px 0;position:relative;z-index:2;transition:opacity .45s}
+h1{display:flex;align-items:center;gap:8px;font-size:16px;line-height:24px;font-weight:500;margin:4px 0 4px;position:relative}
+h1 svg.i{color:var(--acc);width:18px;height:18px}
+#c{touch-action:none;cursor:grab;margin:4px 0;position:relative;z-index:2;transition:opacity .45s var(--ease)}
 /* 3D-Weltall und Start-/Landeszenen füllen den ganzen Bildschirm, damit nichts als Kasten auf dem Hintergrund liegt */
-#stage{position:relative;touch-action:none}#sc{position:fixed;left:0;top:0;width:100vw;height:100vh;display:none;transition:opacity .6s;cursor:pointer;z-index:30}
-#c3{position:fixed;left:0;top:0;width:100vw;height:100vh;display:none;z-index:-1;pointer-events:none;transition:opacity .45s}
+#stage{position:relative;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#sc{position:fixed;left:0;top:0;width:100vw;height:100vh;display:none;transition:opacity .5s var(--ease);cursor:pointer;z-index:30}
+#c3{position:fixed;left:0;top:0;width:100vw;height:100vh;display:none;z-index:-1;pointer-events:none;transition:opacity .45s var(--ease)}
 /* kleiner Kamera-Knopf oben am Globus, nur während Flug oder Mission sichtbar */
-#camBtn{position:absolute;top:14px;left:50%;transform:translateX(-50%);z-index:5;flex:none;padding:7px 14px;font-size:13px;border-radius:999px;background:rgba(8,12,26,.55);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.18);white-space:nowrap}
-#camBtn:active{transform:translateX(-50%) scale(.95)}
-#info{z-index:5;position:absolute;left:6px;right:6px;bottom:10px;background:rgba(8,12,26,.92);border:1px solid rgba(255,255,255,.15);border-radius:14px;padding:10px 12px;font-size:13px;display:none;line-height:1.5}
-#info button{padding:8px;margin-top:6px;font-size:13px;width:100%;text-align:left}
-button.on{background:rgba(255,122,77,.25);border-color:#ff7a4d}
-.panel{width:100%;max-width:560px;background:rgba(255,255,255,.06);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.1);border-radius:20px;padding:16px;position:relative}
-.route{text-align:center;font-size:18px;min-height:26px}
-.time{text-align:center;font-size:48px;font-weight:200;font-variant-numeric:tabular-nums;margin:4px 0;letter-spacing:1px}
-.sub{text-align:center;color:#93a0bd;font-size:14px;min-height:20px}
-.bar{height:5px;background:rgba(255,255,255,.1);border-radius:3px;margin:12px 0 4px;overflow:hidden}
-.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff7a4d,#ffc36b);box-shadow:0 0 10px #ff7a4d}
-.row{display:flex;gap:8px;margin-top:10px}
-button,select{font:inherit;color:#eef2fb;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:13px;flex:1;transition:transform .15s;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#camBtn{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:5;flex:none;height:32px;padding:0 12px;font-size:13px;background:rgba(11,13,20,.82);white-space:nowrap}
+#camBtn:active{transform:translateX(-50%) scale(.97)}
+#info{z-index:5;position:absolute;left:8px;right:8px;bottom:12px;background:rgba(17,20,28,.96);border:1px solid var(--line2);border-radius:16px;padding:12px;display:none}
+#info .head{display:flex;justify-content:space-between;align-items:center;font-weight:500;margin-bottom:8px}
+#info .head button{flex:none;width:28px;height:28px;padding:0;background:none;border:0;color:var(--t3)}
+#info .note,#info .own{color:var(--t2);font-size:13px;margin-top:4px}
+#info .go{display:block;width:100%;height:auto;text-align:left;padding:8px 12px;margin-top:8px;border-radius:8px}
+#info .go small{display:block;color:var(--t3);font:400 12px/16px var(--mono);margin-top:4px}
+.panel{width:100%;max-width:560px;background:rgba(17,20,28,.94);border:1px solid var(--line);border-radius:16px;padding:20px;position:relative}
+.route{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;font-size:16px;line-height:24px;min-height:28px;color:var(--t1)}
+/* Signatur: Flughafencodes wie auf einer Abflugtafel */
+.code{font:500 13px/20px var(--mono);padding:2px 6px;border-radius:4px;background:var(--raised);border:1px solid var(--line);color:var(--t1)}
+.arr{color:var(--t3)}
+.time{text-align:center;font:400 44px/52px var(--mono);font-variant-numeric:tabular-nums;letter-spacing:-.02em;margin:8px 0 4px;color:var(--t1)}
+.sub{text-align:center;color:var(--t2);font-size:13px;min-height:20px}
+.bar{height:4px;background:var(--raised);border-radius:2px;margin:16px 0 4px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--acc);border-radius:2px}
+.row{display:flex;gap:8px;margin-top:8px}
+button,select{font:500 14px/20px var(--sans);color:var(--t1);background:var(--raised);border:1px solid var(--line);border-radius:10px;height:44px;padding:0 16px;flex:1;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;transition:background-color .15s var(--ease),border-color .15s var(--ease),opacity .15s var(--ease),transform .15s var(--ease);touch-action:manipulation;-webkit-tap-highlight-color:transparent;box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
+button:hover:not(:disabled),select:hover:not(:disabled){border-color:var(--line2);background-color:#20242f}
+button:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button:active:not(:disabled){transform:scale(.97)}
+button svg.i{color:var(--t2)}
 /* Auswahlfelder nie breiter als ihr Platz (lange Einträge wie „Guatemala-Stadt – 12 Std. …“ würden sonst die Seite verbreitern) */
-select{min-width:0;max-width:100%;width:100%;text-overflow:ellipsis}
-button:active{transform:scale(.96)}
-button.p{background:linear-gradient(135deg,#ff7a4d,#ff4d6d);border:0;font-weight:700}
-button:disabled,select:disabled{opacity:.35}
+select{display:block;min-width:0;max-width:100%;width:100%;text-overflow:ellipsis;font-weight:400;appearance:none;-webkit-appearance:none;padding-right:36px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%237a8296' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center}
+button.p{background:var(--acc);color:var(--acc-ink);border-color:transparent;box-shadow:none}
+button.p:hover:not(:disabled){background:var(--acc-h)}
+button.p svg.i{color:var(--acc-ink)}
+button:disabled,select:disabled{opacity:.4;cursor:default}
 select option{color:#000}
-.ac{display:flex;gap:10px;align-items:center;margin-top:12px;background:rgba(0,0,0,.2);border-radius:14px;padding:8px}
-.ac canvas{flex:none;width:120px;height:64px}
+.ac{display:flex;gap:12px;align-items:center;margin-top:16px;background:var(--deep);border:1px solid var(--line);border-radius:16px;padding:8px}
+.ac canvas{flex:none;width:96px;height:52px}
 .ac div{flex:1;min-width:0}
-.ac select{width:100%;padding:9px}
-.ac small{display:block;color:#93a0bd;font-size:12px;margin-top:5px}
-.sel{display:flex;gap:8px;margin-top:10px}
-.sel label{flex:1;font-size:12px;color:#93a0bd}
-.sel select{width:100%;margin-top:4px;padding:10px;font-size:16px}
-.sel label{min-width:0}
+.ac select{border-radius:8px}
+.ac b{display:block;font-weight:500;font-size:14px;line-height:20px}
+.ac small{display:block;color:var(--t3);font-size:12px;line-height:16px;margin-top:4px}
+.sel{display:flex;gap:8px;margin-top:8px}
+.sel label{flex:1;min-width:0;font-size:12px;line-height:16px;color:var(--t3)}
 /* 16px in Auswahlfeldern: kleiner würde Safari auf iPhone/iPad beim Antippen hineinzoomen */
+.sel select{margin-top:4px;font-size:16px}
+.quiet{height:36px;font-size:13px;font-weight:400;color:var(--t2)}
 .main{display:flex;flex-direction:column;align-items:center;width:100%}
-#stage{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 /* iPad (hoch und quer) und PC: Erde links, Bedienung rechts; Handys bleiben untereinander */
 @media (min-width:740px){
   body{min-height:100vh;min-height:100dvh}
   .main{flex:1;flex-direction:row;justify-content:center;align-items:center;gap:24px}
   .panel{width:clamp(320px,36vw,420px);flex:none}
-  .time{font-size:clamp(34px,3.6vw,46px);white-space:nowrap}
+  .time{font-size:clamp(32px,3.4vw,44px);white-space:nowrap}
 }
-.stats{margin-top:12px;text-align:center;font-size:13px;color:#93a0bd}
-.tabs{display:flex;gap:6px;margin:0 0 12px;background:rgba(0,0,0,.25);border-radius:14px;padding:4px}
-.tabs button{padding:9px;border:0;background:none;font-size:14px}.tabs button.on{background:rgba(255,255,255,.12)}
+.stats{margin-top:16px;text-align:center;font-size:12px;line-height:16px;color:var(--t3)}
+.stats b{font:500 12px/16px var(--mono);color:var(--t2)}
 [hidden]{display:none!important}
-.phases{list-style:none;margin:10px 0 0;padding:0;font-size:13px}
-.phases li{display:flex;justify-content:space-between;padding:5px 8px;border-radius:8px;color:#93a0bd}
-.phases li.ok{color:#cfe8d4}.phases li.cur{background:rgba(255,122,77,.15);color:#fff}
-.phases small{font-variant-numeric:tabular-nums}
-#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);transform:translateX(-50%) translateY(20px);background:rgba(8,12,26,.94);border:1px solid rgba(255,255,255,.15);border-radius:14px;padding:10px 16px;font-size:14px;opacity:0;transition:.4s;pointer-events:none;z-index:20;max-width:90vw;text-align:center}
+.phases{list-style:none;margin:12px 0 0;padding:0;font-size:13px}
+.phases li{display:flex;align-items:center;gap:8px;min-height:32px;padding:6px 8px;line-height:20px;border-radius:8px;color:var(--t3)}
+.phases li span{flex:1}
+.phases li::before{content:"";width:6px;height:6px;border-radius:3px;border:1px solid var(--t3);flex:none}
+.phases li.ok{color:var(--t2)}.phases li.ok::before{background:var(--t2);border-color:var(--t2)}
+.phases li.cur{background:var(--raised);color:var(--t1)}.phases li.cur::before{background:var(--acc);border-color:var(--acc)}
+.phases small{font:400 12px/16px var(--mono);font-variant-numeric:tabular-nums}
+#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);transform:translateX(-50%) translateY(8px);background:var(--card);border:1px solid var(--line2);border-radius:12px;padding:12px 16px;font-size:14px;opacity:0;transition:opacity .3s var(--ease),transform .3s var(--ease);pointer-events:none;z-index:20;max-width:90vw;text-align:center}
 #toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
-.lang{display:block;flex:none;margin:10px auto 0;padding:6px 14px;font-size:12px;color:#93a0bd;background:none}
-.pop{animation:pop .5s cubic-bezier(.2,1.6,.4,1)}
-@keyframes pop{from{transform:scale(.7);opacity:0}to{transform:scale(1);opacity:1}}
+.lang{display:flex;flex:none;margin:12px auto 0;height:32px;padding:0 12px;font-size:12px;font-weight:400;color:var(--t3);background:none;border-color:transparent;box-shadow:none}
+.lang:hover:not(:disabled){color:var(--t2);background:var(--raised)}
+#mBack{margin:0 0 12px}
+.pop{animation:pop .3s var(--ease)}
+@keyframes pop{from{transform:translateY(6px);opacity:0}to{transform:none;opacity:1}}
 </style>
 </head>
 <body>
 <canvas id="skybg"></canvas><div id="toast"></div>
-<h1>✈ Lernflug</h1>
+<h1><span data-icon="plane" class="mark"></span>Lernflug</h1>
 <div class="main">
 <div id="stage"><canvas id="c"></canvas><canvas id="c3"></canvas><div id="info"></div><button id="camBtn" hidden></button><canvas id="sc"></canvas></div>
 <div class="panel">
   <div id="moonUI" hidden>
-    <button id="mBack" class="lang" style="margin:0 0 10px" data-en="← Back to flights">← Zurück zum Lernflug</button>
-    <div class="ac"><canvas id="rv" width="240" height="128"></canvas><div><b style="font-size:15px">Saturn V · Apollo 11</b><small data-en="110.6 m tall · 2,950 t at liftoff · launched 16 July 1969, 13:32 UTC from LC-39A">110,6 m hoch · 2.950 t beim Start · Start am 16.07.1969 um 13:32 UTC von LC-39A</small></div></div>
+    <button id="mBack" class="lang" data-icon="back" data-en="Back to flights">Zurück zum Lernflug</button>
+    <div class="ac"><canvas id="rv" width="240" height="128"></canvas><div><b>Saturn V · Apollo 11</b><small data-en="110.6 m tall · 2,950 t at liftoff · launched 16 July 1969, 13:32 UTC from LC-39A">110,6 m hoch · 2.950 t beim Start · Start am 16.07.1969 um 13:32 UTC von LC-39A</small></div></div>
     <div class="route" id="mPhase"></div>
     <div class="time" id="mClock">T+ 0:00:00</div>
     <div class="sub" id="mNext"></div>
     <div class="bar"><i id="mBar"></i></div>
     <ol class="phases" id="mList"></ol>
-    <div class="row"><button id="mGo" class="p">🚀 Start</button></div>
-    <div class="sub" id="mInfo" style="font-size:12px;margin-top:8px"></div>
-    <div class="row"><button id="mReset" style="font-size:13px;padding:9px" data-en="Restart mission">Mission neu starten</button></div>
+    <div class="row"><button id="mGo" class="p">Start</button></div>
+    <div class="sub" id="mInfo" style="font-size:12px;line-height:16px;margin-top:8px;color:var(--t3)"></div>
+    <div class="row"><button id="mReset" class="quiet" data-en="Restart mission">Mission neu starten</button></div>
   </div>
   <div id="flightUI">
   <div class="route" id="route" data-en="Where are you flying?">Wohin geht die Reise?</div>
   <div class="time" id="time">–</div>
-  <div class="sub" id="sub" data-en="Pick an aircraft and roll a destination.">Wähle ein Flugzeug und würfle ein Ziel.</div>
+  <div class="sub" id="sub" data-en="Pick an aircraft and roll a destination">Wähle ein Flugzeug und würfle ein Ziel</div>
   <div class="bar"><i id="bar"></i></div>
   <div class="ac"><canvas id="pv" width="240" height="128"></canvas><div><select id="ac"></select><small id="acinfo"></small></div></div>
   <div class="row"><select id="dest"></select></div>
-  <div class="row"><button id="rnd" data-en="🎲 Random">🎲 Zufallsziel</button><button id="go" class="p" disabled data-en="Take off">Abflug</button></div>
+  <div class="row"><button id="rnd" data-icon="shuffle" data-en="Random">Zufallsziel</button><button id="go" class="p" disabled data-en="Take off">Abflug</button></div>
   <div class="sel">
     <label><span data-en="Departure">Abflughafen</span><select id="from"></select></label>
     <label><span data-en="Max. flight time">Max. Flugdauer</span><select id="max"><option value="2" data-en="2 h">2 Std.</option><option value="5" data-en="5 h">5 Std.</option><option value="9" data-en="9 h">9 Std.</option><option value="99" selected data-en="any">egal</option></select></label>
   </div>
-  <div class="row"><button id="loc" style="font-size:13px;padding:9px" data-en="📍 Find nearest airport">📍 Nächsten Flughafen suchen</button></div>
-  <div class="row" id="mResumeRow" hidden><button id="mResume" style="font-size:13px;padding:9px"></button></div>
+  <div class="row"><button id="loc" class="quiet" data-icon="locate" data-en="Nearest airport">Nächster Flughafen</button></div>
+  <div class="row" id="mResumeRow" hidden><button id="mResume" class="quiet"></button></div>
   </div>
   <div class="stats" id="stats"></div>
   <button id="lang" class="lang"></button>
@@ -118,13 +146,27 @@ select option{color:#000}
 // Sprache: ?lang=de|en, sonst gespeicherte Wahl, sonst Gerätesprache (Deutsch bei deutschem Gerät, sonst Englisch)
 window.LANG=(()=>{const q=new URLSearchParams(location.search).get("lang");if(q==="de"||q==="en"){try{localStorage.setItem("lf_lang",q)}catch(e){}return q}
   let s=null;try{s=localStorage.getItem("lf_lang")}catch(e){}return s==="de"||s==="en"?s:((navigator.language||"").toLowerCase().startsWith("de")?"de":"en")})();
-window.tr=(de,en)=>LANG==="en"?en:de;document.documentElement.lang=LANG;</script>
+window.tr=(de,en)=>LANG==="en"?en:de;document.documentElement.lang=LANG;
+// Linien-Icons (Lucide-Stil, 24er Raster, Strich 1.5) statt Emoji
+window.ICON={
+  plane:'<path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/>',
+  shuffle:'<path d="m18 14 4 4-4 4"/><path d="m18 2 4 4-4 4"/><path d="M2 18h1.97a4 4 0 0 0 3.3-1.7l5.46-8.6a4 4 0 0 1 3.3-1.7H22"/><path d="M2 6h1.97a4 4 0 0 1 3.6 2.2"/><path d="M22 18h-6.04a4 4 0 0 1-3.3-1.8l-.36-.45"/>',
+  locate:'<line x1="2" x2="5" y1="12" y2="12"/><line x1="19" x2="22" y1="12" y2="12"/><line x1="12" x2="12" y1="2" y2="5"/><line x1="12" x2="12" y1="19" y2="22"/><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="3"/>',
+  globe:'<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>',
+  video:'<path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"/><rect x="2" y="6" width="14" height="12" rx="2"/>',
+  back:'<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>',
+  play:'<polygon points="6 3 20 12 6 21 6 3"/>',
+  pause:'<rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/>',
+  x:'<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+  rocket:'<path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/>'};
+window.ico=n=>'<svg class="i" viewBox="0 0 24 24" aria-hidden="true">'+(ICON[n]||"")+'</svg>';
+window.setIco=(el,n,t)=>{el.innerHTML=(n?ico(n):"")+"<span>"+t+"</span>"};</script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
 <!-- ?v= bei jeder Änderung an diesen Dateien hochzählen, damit Browser nicht die alte Fassung aus dem Zwischenspeicher nehmen -->
-<script src="himmel.js?v=5"></script>
-<script src="mond.js?v=5"></script>
+<script src="himmel.js?v=6"></script>
+<script src="mond.js?v=6"></script>
 <script>
 // Flughäfen: IATA|Stadt|Breite|Länge
 const A=("FRA|Frankfurt|50.03|8.57;MUC|München|48.35|11.79;STR|Stuttgart|48.69|9.22;CGN|Köln/Bonn|50.87|7.14;HAM|Hamburg|53.63|9.99;BER|Berlin|52.37|13.50;ZRH|Zürich|47.46|8.55;VIE|Wien|48.11|16.57;PRG|Prag|50.10|14.26;AMS|Amsterdam|52.31|4.76;BRU|Brüssel|50.90|4.48;LUX|Luxemburg|49.63|6.20;CPH|Kopenhagen|55.62|12.65;WAW|Warschau|52.17|20.97;MXP|Mailand|45.63|8.72;BCN|Barcelona|41.30|2.08;DUB|Dublin|53.42|-6.27;LHR|London|51.47|-0.45;CDG|Paris|49.01|2.55;MAD|Madrid|40.47|-3.56;LIS|Lissabon|38.78|-9.13;FCO|Rom|41.80|12.25;ATH|Athen|37.94|23.94;IST|Istanbul|41.26|28.74;KEF|Reykjavik|63.99|-22.62;OSL|Oslo|60.19|11.10;HEL|Helsinki|60.32|24.96;SVO|Moskau|55.97|37.41;CAI|Kairo|30.12|31.41;RAK|Marrakesch|31.61|-8.04;LOS|Lagos|6.58|3.32;ACC|Accra|5.61|-0.17;NBO|Nairobi|-1.32|36.93;ADD|Addis Abeba|8.98|38.80;CPT|Kapstadt|-33.97|18.60;JNB|Johannesburg|-26.14|28.25;TNR|Antananarivo|-18.80|47.48;DXB|Dubai|25.25|55.36;RUH|Riad|24.96|46.70;IKA|Teheran|35.42|51.15;TLV|Tel Aviv|32.01|34.88;DEL|Delhi|28.56|77.10;BOM|Mumbai|19.09|72.87;KTM|Kathmandu|27.70|85.36;CMB|Colombo|7.18|79.88;DAC|Dhaka|23.84|90.40;BKK|Bangkok|13.69|100.75;SIN|Singapur|1.36|103.99;CGK|Jakarta|-6.13|106.66;MNL|Manila|14.51|121.02;HAN|Hanoi|21.22|105.81;HKG|Hongkong|22.31|113.91;PEK|Peking|40.08|116.58;PVG|Shanghai|31.14|121.81;ICN|Seoul|37.46|126.44;HND|Tokio|35.55|139.78;ULN|Ulaanbaatar|47.84|106.77;ALA|Almaty|43.35|77.04;TAS|Taschkent|41.26|69.28;VVO|Wladiwostok|43.40|132.15;YKS|Jakutsk|62.09|129.77;SYD|Sydney|-33.95|151.18;MEL|Melbourne|-37.67|144.84;PER|Perth|-31.94|115.97;DRW|Darwin|-12.41|130.88;AKL|Auckland|-37.01|174.79;SUV|Suva|-18.04|178.56;PPT|Papeete|-17.56|-149.61;HNL|Honolulu|21.32|-157.92;ANC|Anchorage|61.17|-150.00;YVR|Vancouver|49.19|-123.18;LAX|Los Angeles|33.94|-118.41;SFO|San Francisco|37.62|-122.38;DEN|Denver|39.86|-104.67;MEX|Mexiko-Stadt|19.44|-99.07;ORD|Chicago|41.98|-87.90;YYZ|Toronto|43.68|-79.63;JFK|New York|40.64|-73.78;MIA|Miami|25.79|-80.29;HAV|Havanna|22.99|-82.41;PTY|Panama-Stadt|9.07|-79.38;BOG|Bogotá|4.70|-74.14;UIO|Quito|-0.13|-78.36;LIM|Lima|-12.02|-77.11;LPB|La Paz|-16.51|-68.19;SCL|Santiago|-33.39|-70.79;EZE|Buenos Aires|-34.82|-58.54;GIG|Rio de Janeiro|-22.81|-43.25;MAO|Manaus|-3.04|-60.05;GOH|Nuuk|64.19|-51.68;LYR|Longyearbyen|78.25|15.47;MAN|Manchester|53.35|-2.27;EDI|Edinburgh|55.95|-3.37;BUD|Budapest|47.44|19.26;OTP|Bukarest|44.57|26.08;SOF|Sofia|42.70|23.41;BEG|Belgrad|44.82|20.31;ZAG|Zagreb|45.74|16.07;KBP|Kiew|50.35|30.90;RIX|Riga|56.92|23.97;ARN|Stockholm|59.65|17.93;NCE|Nizza|43.66|7.22;ALG|Algier|36.69|3.21;TUN|Tunis|36.85|10.23;DKR|Dakar|14.74|-17.49;KGL|Kigali|-1.97|30.14;LUN|Lusaka|-15.33|28.45;WDH|Windhuk|-22.48|17.46;ISB|Islamabad|33.55|72.83;KHI|Karatschi|24.91|67.16;KUL|Kuala Lumpur|2.75|101.71;TPE|Taipeh|25.08|121.23;DOH|Doha|25.27|51.61;AMM|Amman|31.72|35.99;TBS|Tiflis|41.67|44.95;SJO|San José|9.99|-84.21;GUA|Guatemala-Stadt|14.58|-90.53;CCS|Caracas|10.60|-66.99;MVD|Montevideo|-34.84|-56.03;ASU|Asunción|-25.24|-57.52;SEA|Seattle|47.45|-122.31;ATL|Atlanta|33.64|-84.43;DFW|Dallas|32.90|-97.04;YUL|Montreal|45.47|-73.74;DPS|Bali|-8.75|115.17;MLE|Malé|4.19|73.53;MRU|Mauritius|-20.43|57.68;NOU|Nouméa|-22.01|166.21;GRU|São Paulo|-23.43|-46.47").split(";").map(s=>{const p=s.split("|");return [p[0],p[1],+p[2],+p[3]]});
@@ -183,6 +225,7 @@ function drawSide(g,a,gu){
 const $=i=>document.getElementById(i);
 // feste Texte der Seite in die gewählte Sprache bringen (englische Fassung steht in data-en)
 if(LANG==="en"){document.querySelectorAll("[data-en]").forEach(e=>e.textContent=e.dataset.en);document.querySelectorAll("[data-en-title]").forEach(e=>e.title=e.dataset.enTitle)}
+document.querySelectorAll("[data-icon]").forEach(e=>{if(e.classList.contains("mark"))e.innerHTML=ico(e.dataset.icon);else setIco(e,e.dataset.icon,e.textContent)});
 const cv=$("c"),ctx=cv.getContext("2d");
 const proj=d3.geoOrthographic().clipAngle(90).rotate([-8.57,-45]);
 const path=d3.geoPath(proj,ctx),grat=d3.geoGraticule10();
@@ -194,7 +237,7 @@ fromSel.value=A.findIndex(c=>c[0]==="FRA");
 AC.forEach((a,i)=>{const o=document.createElement("option");o.value=i;o.textContent=a.n;acSel.appendChild(o)});
 acSel.value=2;
 const destSel=$("dest");
-{const o=document.createElement("option");o.value="";o.textContent=tr("🎯 Ziel selbst wählen …","🎯 Choose a destination …");destSel.appendChild(o)}
+{const o=document.createElement("option");o.value="";o.textContent=tr("Ziel wählen","Choose a destination");destSel.appendChild(o)}
 A.forEach((c,i)=>{const o=document.createElement("option");o.value=i;o.textContent=c[0]+" · "+c[1];destSel.appendChild(o)});
 const plane=()=>AC[acSel.value];
 const ll=c=>[c[3],c[2]];
@@ -219,7 +262,7 @@ try{stored=parseFloat(localStorage.getItem("lf_min"))||0;flights=parseInt(localS
 let kudos=0;try{kudos=parseInt(localStorage.getItem("lf_k"))||0}catch(e){}
 const rank=k=>k>=1500?tr("Fluglegende","Flight legend"):k>=600?tr("Flugkapitän","Senior captain"):k>=200?tr("Kapitän","Captain"):k>=60?tr("Co-Pilot","First officer"):tr("Passagier","Passenger");
 const kudosFor=m=>Math.max(1,Math.round(m/10));
-const stats=()=>{$("stats").textContent=tr("Gelernt: ","Studied: ")+fmt(stored)+" · "+flights+(flights===1?tr(" Flug"," flight"):tr(" Flüge"," flights"))+" · ⭐ "+kudos+tr(" Kudos · "," kudos · ")+rank(kudos)};stats();
+const stats=()=>{$("stats").innerHTML=tr("Gelernt ","Studied ")+"<b>"+fmt(stored)+"</b> · <b>"+flights+"</b>"+(flights===1?tr(" Flug"," flight"):tr(" Flüge"," flights"))+" · <b>"+kudos+"</b>"+tr(" Kudos · "," kudos · ")+rank(kudos)};stats();
 
 function resize(){
   // ab 740px Breite (iPad, PC): Globus links neben dem Panel (Breite wie im CSS: 36vw, 320–420px); Handy: Globus über dem Panel
@@ -235,7 +278,7 @@ const MAP="https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-";
 // land/borders (2D-Ersatzkarte) bleiben grob, damit das Zeichnen schnell bleibt; Länderauswahl und 3D-Textur nehmen die feinste Karte
 const useMap=(w,fine)=>{const l=topojson.feature(w,w.objects.land),b=topojson.mesh(w,w.objects.countries,(a,b)=>a!==b);
   if(!land||!fine){land=l;borders=b}if(fine||!window.__mapv){countries=topojson.feature(w,w.objects.countries).features;window.__land=l;window.__borders=b;window.__mapv=(window.__mapv||0)+1}};
-d3.json(MAP+"110m.json").then(w=>useMap(w,false)).catch(()=>{$("sub").textContent=tr("Weltkarte konnte nicht geladen werden (Internet?).","Could not load the world map (internet?).")});
+d3.json(MAP+"110m.json").then(w=>useMap(w,false)).catch(()=>{$("sub").textContent=tr("Weltkarte nicht geladen, prüfe die Internetverbindung","World map did not load, check your connection")});
 d3.json(MAP+"50m.json").then(w=>useMap(w,true)).catch(()=>{});
 
 d3.select(cv).call(d3.drag().container(cv).on("start",e=>{dragging=true;tween=null;sx=e.x;sy=e.y}).on("drag",e=>{
@@ -248,7 +291,7 @@ function turnTo(lon,lat,ms){
   tween={t0:performance.now(),ms,r0,dl:((-lon-r0[0]+540)%360)-180,lat0:r0[1],dlat:-lat-r0[1]};
 }
 const cur=t=>d3.geoInterpolate(ll(LF()),ll(dest))(t);
-function label(q,t){ctx.font="600 12px system-ui,sans-serif";ctx.textAlign="left";ctx.shadowColor="#000";ctx.shadowBlur=4;ctx.fillStyle="#fff";ctx.fillText(t,q[0]+8,q[1]-8);ctx.shadowBlur=0}
+function label(q,t){ctx.font="500 12px Plex,system-ui,sans-serif";ctx.textAlign="left";ctx.shadowColor="rgba(7,8,13,.9)";ctx.shadowBlur=4;ctx.fillStyle="#eef0f5";ctx.fillText(t,q[0]+8,q[1]-8);ctx.shadowBlur=0}
 
 // Weltall-Hintergrund (echte Sterne, Sonne, Mond, Planeten) hinter dem Globus; nur neu zeichnen, wenn sich etwas geändert hat
 const skyC=$("skybg"),skyG=skyC.getContext("2d");let skyKey="";
@@ -295,26 +338,25 @@ function frame(now){
   if(vis(a)){const q=proj(a);ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(q[0],q[1],3.5,0,7);ctx.fill();label(q,f[0])}
   if(trip)for(let k=0;k<trip.path.length-1;k++){if(k===trip.leg)continue;const e=ll(A[trip.path[k+1]]);
     ctx.lineWidth=1;ctx.setLineDash([2,4]);ctx.strokeStyle="rgba(255,255,255,.3)";ctx.beginPath();path({type:"LineString",coordinates:[ll(A[trip.path[k]]),e]});ctx.stroke();ctx.setLineDash([]);
-    if(vis(e)){const q=proj(e);ctx.fillStyle="#ffd37a";ctx.beginPath();ctx.arc(q[0],q[1],2.5,0,7);ctx.fill()}}
+    if(vis(e)){const q=proj(e);ctx.fillStyle="#a3a9b8";ctx.beginPath();ctx.arc(q[0],q[1],2.5,0,7);ctx.fill()}}
   if(dest){
     const b=ll(dest);
-    ctx.lineWidth=1.4;ctx.setLineDash([4,5]);ctx.lineDashOffset=-now/60;
+    ctx.lineWidth=1.4;ctx.setLineDash([4,5]);ctx.lineDashOffset=0;
     ctx.strokeStyle="rgba(255,255,255,.55)";ctx.beginPath();path({type:"LineString",coordinates:[a,b]});ctx.stroke();ctx.setLineDash([]);
     if(state==="flying"||state==="landed"){
-      const p=cur(progress);ctx.lineWidth=2.6;ctx.strokeStyle="#ff9a5c";ctx.shadowColor="#ff7a4d";ctx.shadowBlur=10;
+      const p=cur(progress);ctx.lineWidth=2;ctx.strokeStyle="#f2a93b";
       ctx.beginPath();path({type:"LineString",coordinates:[a,p]});ctx.stroke();ctx.shadowBlur=0;
     }
-    const pulse=(Math.sin(now/300)+1)/2;
     if(vis(b)){const q=proj(b);
-      ctx.strokeStyle="rgba(255,122,77,"+(.9-pulse*.6)+")";ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(q[0],q[1],5+pulse*8,0,7);ctx.stroke();
-      ctx.fillStyle="#ff7a4d";ctx.beginPath();ctx.arc(q[0],q[1],4,0,7);ctx.fill();label(q,dest[0]+" "+dest[1]);
-      if(state==="landed")for(let i=0;i<3;i++){const t=(now-landedAt)/1800-i*.18;if(t>0&&t<1){ctx.strokeStyle="rgba(255,200,120,"+(1-t)+")";ctx.lineWidth=2;ctx.beginPath();ctx.arc(q[0],q[1],t*60,0,7);ctx.stroke()}}
+      ctx.strokeStyle="rgba(242,169,59,.5)";ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(q[0],q[1],8,0,7);ctx.stroke();
+      ctx.fillStyle="#f2a93b";ctx.beginPath();ctx.arc(q[0],q[1],4,0,7);ctx.fill();label(q,dest[0]+" "+dest[1]);
+      if(state==="landed")for(let i=0;i<3;i++){const t=(now-landedAt)/1800-i*.18;if(t>0&&t<1){ctx.strokeStyle="rgba(242,169,59,"+(1-t)+")";ctx.lineWidth=2;ctx.beginPath();ctx.arc(q[0],q[1],t*60,0,7);ctx.stroke()}}
     }
     if(state==="flying"||state==="ready"){
       const pr=state==="flying"?progress:0,p=cur(pr),p2=cur(pr>.98?pr-.02:pr+.02);
       if(vis(p)){const q=proj(p),q2=proj(p2);let ang=Math.atan2(q2[1]-q[1],q2[0]-q[0]);if(pr>.98)ang+=Math.PI;
         const ac=plane(),sz=14+ac.L*.2;ctx.save();ctx.translate(q[0],q[1]);ctx.rotate(ang);
-        ctx.shadowColor="#ffb36b";ctx.shadowBlur=12;drawAC(ctx,ac,sz/ac.L*(1+.05*Math.sin(now/250)));ctx.restore()}
+        ctx.shadowColor="rgba(7,8,13,.8)";ctx.shadowBlur=4;drawAC(ctx,ac,sz/ac.L);ctx.restore()}
     }
   }
   requestAnimationFrame(frame);
@@ -331,15 +373,15 @@ const legMin=(p,k)=>mins(A[p[k]],A[p[k+1]]);
 const tripMin=p=>p.slice(1).reduce((a,_,k)=>a+legMin(p,k),0);
 const kudosTrip=p=>p.slice(1).reduce((a,_,k)=>a+kudosFor(legMin(p,k)),0);
 function reset(msg){trip=null;dest=null;destSel.value="";state="idle";$("go").disabled=true;$("route").textContent=tr("Wohin geht die Reise?","Where are you flying?");$("time").textContent="–";$("bar").style.width="0";$("sub").textContent=msg}
-fromSel.onchange=()=>{if(state==="flying")return;updDest();const f=A[fromSel.value];turnTo(f[3],f[2],1000);reset(tr("Abflug in "+f[1]+" – würfle ein Ziel.","Departing from "+f[1]+" – roll a destination."))};
+fromSel.onchange=()=>{if(state==="flying")return;updDest();const f=A[fromSel.value];turnTo(f[3],f[2],1000);reset(tr("Abflug in "+f[1]+" · würfle ein Ziel","Departing from "+f[1]+" · roll a destination"))};
 acSel.onchange=()=>{preview();updDest();if(state==="ready"&&trip)ready(A[trip.path[trip.path.length-1]])};
 $("loc").onclick=()=>{
-  if(state==="flying"||!navigator.geolocation){$("sub").textContent=tr("Standort nicht verfügbar.","Location not available.");return}
+  if(state==="flying"||!navigator.geolocation){$("sub").textContent=tr("Standort nicht verfügbar","Location not available");return}
   navigator.geolocation.getCurrentPosition(p=>{
     const me=[0,"",p.coords.latitude,p.coords.longitude];let best=0,bd=1e9;
     A.forEach((c,i)=>{const d=km(me,c);if(d<bd){bd=d;best=i}});
     fromSel.value=best;fromSel.onchange();$("sub").textContent=tr("Nächster Flughafen: ","Nearest airport: ")+A[best][0]+" "+A[best][1]+" ("+Math.round(bd)+" km).";
-  },()=>{$("sub").textContent=tr("Standort nicht freigegeben – wähle den Flughafen manuell.","Location not allowed – pick your airport manually.")});
+  },()=>{$("sub").textContent=tr("Standort nicht freigegeben, wähle den Flughafen selbst","Location not allowed, pick your airport yourself")});
 };
 
 const MOON_CHANCE=1/50,moonOpen=()=>MOON.get()>0&&!MOON.done();
@@ -347,14 +389,14 @@ $("rnd").onclick=()=>{
   if(busy())return;
   const f=A[fromSel.value],mx=parseFloat($("max").value)*60,ac=plane();
   const pl=plan(+fromSel.value),ok=A.filter((c,i)=>{const p=i===+fromSel.value?null:pth(pl,i);return p&&km(f,c)>=80&&tripMin(p)<=mx});
-  if(!ok.length){$("sub").textContent=tr("Kein Ziel in Reichweite – anderes Flugzeug oder mehr Zeit wählen.","No destination in range – pick another aircraft or allow more time.");return}
+  if(!ok.length){$("sub").textContent=tr("Kein Ziel in Reichweite, wähle ein anderes Flugzeug oder mehr Zeit","No destination in range, pick another aircraft or allow more time");return}
   state="rolling";tween=null;$("go").disabled=true;$("rnd").disabled=true;dest=null;$("bar").style.width="0";
   $("sub").textContent=tr("Ziel wird ausgewürfelt …","Rolling a destination …");
-  const iv=setInterval(()=>{const c=A[Math.floor(Math.random()*A.length)];$("route").textContent="🌍 "+c[1];$("time").textContent="…"},70);
+  const iv=setInterval(()=>{const c=A[Math.floor(Math.random()*A.length)];$("route").textContent=c[1];$("time").textContent="…"},70);
   setTimeout(()=>{clearInterval(iv);
     // sehr seltener Treffer: der Mond (1 zu 50) – nur wenn gerade keine Mondmission angefangen ist
-    if(Math.random()<MOON_CHANCE&&!moonOpen()&&F3.ready){state="idle";$("rnd").disabled=false;$("route").textContent=tr("🌕 Der Mond!","🌕 The Moon!");
-      setTab("moon");toast(tr("🌕 Seltener Treffer: eine Mondmission mit der Saturn V!","🌕 Rare roll: a Moon mission with the Saturn V!"));return}
+    if(Math.random()<MOON_CHANCE&&!moonOpen()&&F3.ready){state="idle";$("rnd").disabled=false;$("route").textContent=tr("Der Mond","The Moon");
+      setTab("moon");toast(tr("Seltener Treffer: eine Mondmission mit der Saturn V","Rare roll: a Moon mission with the Saturn V"));return}
     ready(ok[Math.floor(Math.random()*ok.length)])},1500);
 };
 
@@ -364,10 +406,10 @@ function ready(c){
   if(!p){$("sub").textContent=tr("Mit der "+ac.n+" nicht erreichbar.","Out of reach for the "+ac.n+".");destSel.value="";return}
   trip={path:p,leg:0};dest=A[p[1]];total=mins(A[s],dest);progress=0;destSel.value=ci;
   const m=d3.geoInterpolate(ll(A[s]),ll(dest))(.5);turnTo(m[0],m[1],1500);
-  state="ready";$("rnd").disabled=false;$("go").disabled=false;$("go").textContent=tr("Abflug","Take off");
-  $("route").textContent=p.map(i=>A[i][0]).join(" → ");$("route").classList.remove("pop");void $("route").offsetWidth;$("route").classList.add("pop");
+  state="ready";$("rnd").disabled=false;$("go").disabled=false;$("go").classList.add("p");$("go").textContent=tr("Abflug","Take off");
+  $("route").innerHTML=p.map(i=>"<span class='code'>"+A[i][0]+"</span>").join("<span class='arr'>→</span>");$("route").classList.remove("pop");void $("route").offsetWidth;$("route").classList.add("pop");
   $("time").textContent=fmt(total);
-  $("sub").textContent=ac.n+" · "+(p.length>2?tr("Etappe 1/","Leg 1/")+(p.length-1)+" ("+(p.length-2)+tr("× Tanken) · gesamt ","× refuel) · total ")+fmt(tripMin(p)):tr("Direktflug","Nonstop"))+" · ⭐ "+kudosTrip(p)+tr(" Kudos"," kudos");
+  $("sub").textContent=ac.n+" · "+(p.length>2?tr("Etappe 1/","Leg 1/")+(p.length-1)+" ("+(p.length-2)+tr("× Tanken) · gesamt ","× refuel) · total ")+fmt(tripMin(p)):tr("Direktflug","Nonstop"))+" · "+kudosTrip(p)+tr(" Kudos"," kudos");
 }
 destSel.onchange=()=>{if(busy()||!destSel.value)return;ready(A[destSel.value])};
 function updDest(){const s=+fromSel.value,pl=plan(s);[...destSel.options].forEach(o=>{if(o.value==="")return;const i=+o.value,p=i===s?null:pth(pl,i);o.disabled=!p||km(A[s],A[i])<80;o.textContent=A[i][0]+" · "+A[i][1]+(o.disabled?"":" – "+fmt(tripMin(p))+(p.length>2?" · "+(p.length-2)+tr("× Tanken","× refuel"):""))})}
@@ -412,15 +454,15 @@ function scene(kind){return new Promise(res=>{
     CL.forEach(c=>c[5]||cloud(c));
     g.save();g.translate(px,yp);g.scale(s,-s);g.translate(xm,0);g.rotate(pitch);g.translate(-xm,0);drawSide(g,a,gu);g.restore();
     CL.forEach(c=>c[5]&&cloud(c));
-    g.textAlign="center";g.fillStyle="#fff";g.font="600 14px system-ui,sans-serif";g.fillText(txt,W/2,H*.07);
-    g.font="11px system-ui,sans-serif";g.fillStyle="rgba(255,255,255,.55)";g.fillText(tr("Tippen zum Überspringen","Tap to skip"),W/2,H*.07+18);
+    g.textAlign="center";g.fillStyle="#eef0f5";g.font="500 14px Plex,system-ui,sans-serif";g.fillText(txt,W/2,H*.07);
+    g.font="12px Plex,system-ui,sans-serif";g.fillStyle="rgba(238,240,245,.6)";g.fillText(tr("Tippen zum Überspringen","Tap to skip"),W/2,H*.07+18);
     if(t>(land?7.8:8.4))fin();else requestAnimationFrame(loop);
   })(t0);
 })}
 
 function begin(){
   state="flying";startAt=Date.now();endAt=startAt+total*60000;progress=0;camBtn();
-  $("go").textContent=tr("Abbrechen","Cancel");$("go").disabled=false;$("sub").textContent=tr("Etappe ","Leg ")+(trip.leg+1)+"/"+(trip.path.length-1)+tr(" · bleib fokussiert ✈"," · stay focused ✈");
+  $("go").textContent=tr("Abbrechen","Cancel");$("go").classList.remove("p");$("go").disabled=false;$("sub").textContent=tr("Etappe ","Leg ")+(trip.leg+1)+"/"+(trip.path.length-1)+tr(" · bleib fokussiert"," · stay focused");
   iv2=setInterval(()=>{
     progress=Math.min(1,(Date.now()-startAt)/(endAt-startAt));
     $("time").textContent=clock((endAt-Date.now())/1000);$("bar").style.width=progress*100+"%";
@@ -432,17 +474,17 @@ function landed(){
   try{localStorage.setItem("lf_min",stored);localStorage.setItem("lf_n",flights);localStorage.setItem("lf_k",kudos)}catch(e){}
   stats();$("time").classList.add("pop");setTimeout(()=>$("time").classList.remove("pop"),600);$("rnd").disabled=false;
   if(trip&&trip.leg<trip.path.length-2){
-    state="refuel";lock(true);$("rnd").disabled=true;$("go").disabled=false;$("go").textContent=tr("⛽ Weiter nach ","⛽ Continue to ")+A[trip.path[trip.leg+2]][0];
-    let r=300;$("time").textContent=tr("⛽ Tanken ","⛽ Refueling ")+clock(r);$("sub").textContent=tr("Zwischenstopp in ","Stopover in ")+dest[1]+" · +"+k+tr(" Kudos ⭐ · kurze Pause, dann geht's weiter."," kudos ⭐ · short break, then on we go.");
-    clearInterval(iv3);iv3=setInterval(()=>{r--;$("time").textContent=r<=0?tr("Tank voll ✓","Tank full ✓"):tr("⛽ Tanken ","⛽ Refueling ")+clock(r);if(r<=0)clearInterval(iv3)},1000);return}
-  $("time").textContent=tr("Gelandet! 🛬","Landed! 🛬");$("sub").textContent=tr("Willkommen in ","Welcome to ")+dest[1]+" – "+fmt(total)+tr(" gelernt. +"," studied. +")+k+tr(" Kudos ⭐"," kudos ⭐");
-  $("go").textContent=tr("Abflug","Take off");$("go").disabled=true;
+    state="refuel";lock(true);$("rnd").disabled=true;$("go").disabled=false;$("go").classList.add("p");$("go").textContent=tr("Weiter nach ","Continue to ")+A[trip.path[trip.leg+2]][0];
+    let r=300;$("time").textContent=clock(r);$("sub").textContent=tr("Tankstopp in ","Refueling in ")+dest[1]+" · +"+k+tr(" Kudos · kurze Pause"," kudos · short break");
+    clearInterval(iv3);iv3=setInterval(()=>{r--;$("time").textContent=r<=0?tr("Tank voll","Tank full"):clock(r);if(r<=0)clearInterval(iv3)},1000);return}
+  $("time").textContent=tr("Gelandet","Landed");$("sub").textContent=tr("Willkommen in ","Welcome to ")+dest[1]+" · "+fmt(total)+tr(" gelernt · +"," studied · +")+k+tr(" Kudos"," kudos");
+  $("go").classList.add("p");$("go").textContent=tr("Abflug","Take off");$("go").disabled=true;
 }
 function takeoff(){
   state="takeoff";lock(true);$("rnd").disabled=true;$("go").disabled=true;$("sub").textContent=tr("Startfreigabe erteilt …","Cleared for takeoff …");
   turnTo(LF()[3],LF()[2],1500);scene("take").then(begin)}
 $("go").onclick=()=>{
-  if(state==="flying"){clearInterval(iv2);state="ready";progress=0;lock(false);camBtn();$("go").textContent=tr("Abflug","Take off");$("rnd").disabled=false;$("time").textContent=fmt(total);$("bar").style.width="0";$("sub").textContent=tr("Flug abgebrochen.","Flight cancelled.");return}
+  if(state==="flying"){clearInterval(iv2);state="ready";progress=0;lock(false);camBtn();$("go").classList.add("p");$("go").textContent=tr("Abflug","Take off");$("rnd").disabled=false;$("time").textContent=fmt(total);$("bar").style.width="0";$("sub").textContent=tr("Flug abgebrochen","Flight cancelled");return}
   if(state==="refuel"){clearInterval(iv3);trip.leg++;dest=A[trip.path[trip.leg+1]];total=mins(LF(),dest);progress=0;$("bar").style.width="0";$("time").textContent=fmt(total);takeoff();return}
   if(state==="ready")takeoff()};
 
@@ -458,14 +500,14 @@ function pickGeo(gp){
   if(!ft){box.style.display="none";return}
   const s=+fromSel.value,pl=plan(s),ac=plane();
   let ids=A.map((c,i)=>i).filter(i=>d3.geoContains(ft,ll(A[i]))),note="";
-  if(!ids.length){let b=0,bd=1e9;A.forEach((c,i)=>{const d=d3.geoDistance(ll(c),gp)*6371;if(d<bd){bd=d;b=i}});ids=[b];note="<div>"+tr("Kein Flughafen in diesem Land in der App – nächster liegt ca. "+Math.round(bd)+" km entfernt.","No airport in this country in the app – the nearest is about "+Math.round(bd)+" km away.")+"</div>"}
-  let h="<b>"+ft.properties.name+"</b> <span style='float:right;cursor:pointer' onclick='this.parentNode.style.display=\"none\"'>✕</span>"+note;
+  if(!ids.length){let b=0,bd=1e9;A.forEach((c,i)=>{const d=d3.geoDistance(ll(c),gp)*6371;if(d<bd){bd=d;b=i}});ids=[b];note="<div class='note'>"+tr("Kein Flughafen in diesem Land in der App, der nächste liegt etwa "+Math.round(bd)+" km entfernt","No airport in this country in the app, the nearest is about "+Math.round(bd)+" km away")+"</div>"}
+  let h="<div class='head'><span>"+ft.properties.name+"</span><button aria-label='"+tr("Schließen","Close")+"' onclick='this.closest(\"#info\").style.display=\"none\"'>"+ico("x")+"</button></div>"+note;
   ids.slice(0,4).forEach(i=>{const c=A[i];
-    if(i===s){h+="<div>📍 "+c[0]+" · "+c[1]+tr(" – dein Abflughafen"," – your departure airport")+"</div>";return}
+    if(i===s){h+="<div class='own'><span class='code'>"+c[0]+"</span> "+c[1]+tr(" · dein Abflughafen"," · your departure airport")+"</div>";return}
     const p=pth(pl,i);
-    if(!p){h+="<div>"+c[0]+" · "+c[1]+tr(" – mit der "+ac.n+" nicht erreichbar"," – out of reach for the "+ac.n)+"</div>";return}
+    if(!p){h+="<div class='own'><span class='code'>"+c[0]+"</span> "+c[1]+tr(" · mit der "+ac.n+" nicht erreichbar"," · out of reach for the "+ac.n)+"</div>";return}
     const dz=Math.round((c[3]-A[s][3])/15);
-    h+="<button onclick='goTo("+i+")'>"+tr("✈ Hierhin: ","✈ Fly here: ")+c[0]+" · "+c[1]+"<br><small>"+Math.round(km(A[s],c)).toLocaleString(LANG)+" km · "+fmt(tripMin(p))+(p.length>2?" · "+(p.length-2)+tr("× Tanken","× refuel"):"")+" · ⭐ "+kudosTrip(p)+tr(" Kudos · Zeit ca. "," kudos · time zone approx. ")+(dz>=0?"+":"")+dz+tr(" Std."," h")+"</small></button>"});
+    h+="<button class='go' onclick='goTo("+i+")'><span class='code'>"+c[0]+"</span> "+tr("Nach ","Fly to ")+c[1]+"<small>"+Math.round(km(A[s],c)).toLocaleString(LANG)+" km · "+fmt(tripMin(p))+(p.length>2?" · "+(p.length-2)+tr("× Tanken","× refuel"):"")+" · "+kudosTrip(p)+tr(" Kudos · Zeitzone etwa "," kudos · time zone approx. ")+(dz>=0?"+":"−")+Math.abs(dz)+" h</small></button>"});
   box.innerHTML=h;box.style.display="block";
 }
 function goTo(i){$("info").style.display="none";if(!busy())ready(A[i])}
@@ -474,7 +516,7 @@ function goTo(i){$("info").style.display="none";if(!busy())ready(A[i])}
 let tab="flight";
 const BASE={flight:"globe",moon:"moon"},CHASE={flight:"chase",moon:"moonchase"};
 function setCam(m){
-  if(m!=="globe"&&!F3.ready){$(tab==="moon"?"mNext":"sub").textContent=tr("3D-Ansicht nicht verfügbar (three.js nicht geladen – Internet?).","3D view not available (three.js did not load – internet?).");return}
+  if(m!=="globe"&&!F3.ready){$(tab==="moon"?"mNext":"sub").textContent=tr("3D-Ansicht nicht verfügbar, prüfe die Internetverbindung","3D view not available, check your connection");return}
   F3.mode=m;camBtn();
   // 2D-Globus weich aus-/einblenden; in 3D nimmt die Bühne die Gesten für die 3D-Kamera an
   cv.style.opacity=m==="globe"?1:0;cv.style.pointerEvents=m==="globe"?"auto":"none"}
@@ -483,27 +525,27 @@ const camLive=()=>tab==="flight"?(state==="flying"||state==="landing"):(!!window
 function camBtn(){const b=$("camBtn"),live=camLive(),inChase=F3.mode===CHASE[tab];
   if(!live&&inChase){F3.mode=BASE[tab];cv.style.opacity=BASE[tab]==="globe"?1:0;cv.style.pointerEvents=BASE[tab]==="globe"?"auto":"none"}
   b.hidden=!live||!F3.ready;
-  b.textContent=F3.mode===CHASE[tab]?(tab==="flight"?tr("🌍 Zurück zum Globus","🌍 Back to globe"):tr("🌍🌙 Zurück zur Übersicht","🌍🌙 Back to overview")):tr("🎥 Verfolger-Kamera","🎥 Chase camera")}
+  F3.mode===CHASE[tab]?setIco(b,"globe",tab==="flight"?tr("Zurück zum Globus","Back to globe"):tr("Zurück zur Übersicht","Back to overview")):setIco(b,"video",tr("Verfolger-Kamera","Chase camera"))}
 $("camBtn").onclick=()=>setCam(F3.mode===CHASE[tab]?BASE[tab]:CHASE[tab]);
 function toast(msg){const t=$("toast");t.textContent=msg;t.classList.add("on");clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove("on"),4200)}
 function setTab(t){
   if(t===tab)return;
-  if(t==="moon"&&(busy()||state==="refuel")){toast(tr("Beende erst deinen Flug ✈","Finish your flight first ✈"));return}
-  if(t==="flight"&&MOON.running()){toast(tr("Pausiere erst die Mondmission 🚀","Pause the Moon mission first 🚀"));return}
+  if(t==="moon"&&(busy()||state==="refuel")){toast(tr("Beende zuerst deinen Flug","Finish your flight first"));return}
+  if(t==="flight"&&MOON.running()){toast(tr("Pausiere zuerst die Mondmission","Pause the Moon mission first"));return}
   tab=t;
   $("flightUI").hidden=t!=="flight";$("moonUI").hidden=t!=="moon";$("info").style.display="none";
   setCam(BASE[t]);if(t==="moon"&&F3.mode!=="moon")F3.mode="globe";MOON.ui();camBtn();updResume()}
 // angefangene Mondmission: im Lernflug fortsetzen können; Zurück aus der Mission
-function updResume(){const on=moonOpen();$("mResumeRow").hidden=!on;if(on)$("mResume").textContent=tr("🚀 Mondmission fortsetzen · T+ ","🚀 Resume Moon mission · T+ ")+clock(MOON.get())}
-$("mResume").onclick=()=>{if(busy()||state==="refuel"){toast(tr("Beende erst deinen Flug ✈","Finish your flight first ✈"));return}setTab("moon")};
-$("mBack").onclick=()=>{setTab("flight");if(!busy()&&state!=="refuel"&&!trip)reset(tr("Wähle ein Flugzeug und würfle ein Ziel.","Pick an aircraft and roll a destination."))};
+function updResume(){const on=moonOpen();$("mResumeRow").hidden=!on;if(on)setIco($("mResume"),"rocket",tr("Mondmission fortsetzen · T+ ","Resume Moon mission · T+ ")+clock(MOON.get()))}
+$("mResume").onclick=()=>{if(busy()||state==="refuel"){toast(tr("Beende zuerst deinen Flug","Finish your flight first"));return}setTab("moon")};
+$("mBack").onclick=()=>{setTab("flight");if(!busy()&&state!=="refuel"&&!trip)reset(tr("Wähle ein Flugzeug und würfle ein Ziel","Pick an aircraft and roll a destination"))};
 // Schnittstellen für die Mondmission
 window.LF_credit=(min,k)=>{stored+=min;kudos+=k;try{localStorage.setItem("lf_min",stored);localStorage.setItem("lf_k",kudos)}catch(e){}stats()};
 window.LF_lock=b=>{$("mBack").disabled=b;camBtn()};
 window.LF_toast=toast;
 MOON.init();updResume();
 // Sprache umschalten: Wahl merken und neu laden
-$("lang").textContent=tr("🌐 English","🌐 Deutsch");
+setIco($("lang"),"globe",tr("English","Deutsch"));
 $("lang").onclick=()=>{if(busy()||MOON.running()){toast(tr("Erst Flug beenden oder Mission pausieren","Finish your flight or pause the mission first"));return}
   try{localStorage.setItem("lf_lang",LANG==="en"?"de":"en")}catch(e){}location.href=location.pathname};
 updDest();
@@ -551,7 +593,7 @@ const amb=S.children.find(o=>o.isAmbientLight);
 // ---------- Mondmission in 3D: Bahn Erde → Mond (Größen und Abstand verkürzt, damit beides ins Bild passt) ----------
 const MD=20,MR=.273*1.6,ML=MR*1.3,RL=.15,MO=window.MOON;
 const missionGrp=new THREE.Group();S.add(missionGrp);let mPath=null,mTrail=null,mKey="",rocket=new THREE.Group(),rStage=-1;missionGrp.add(rocket);
-const rDot=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xff9a5c,depthWrite:false,sizeAttenuation:false}));rDot.scale.setScalar(.05);missionGrp.add(rDot);
+const rDot=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xf2a93b,depthWrite:false,sizeAttenuation:false}));rDot.scale.setScalar(.03);missionGrp.add(rDot);
 let B=null;
 function mBasis(){const k=V(28.6083,-80.6041),m=moonDir.clone(),n=new THREE.Vector3().crossVectors(k,m).normalize(),e2=new THREE.Vector3().crossVectors(n,k).normalize();
   const th=Math.atan2(m.dot(e2),m.dot(k));let aT=th+Math.PI;while(aT-.33<3*Math.PI-Math.PI)aT+=2*Math.PI;while(aT-.33>3*Math.PI+Math.PI)aT-=2*Math.PI;
@@ -572,7 +614,7 @@ function mBuildPath(){mBasis();[mPath,mTrail].forEach(o=>{if(o){missionGrp.remov
   const pts=[],T=MO.TOTAL,P=MO.PH;const add=(a,z,n)=>{for(let i=0;i<=n;i++)pts.push(mPos(a+(z-a)*i/n))};
   add(0,P[0].t,30);add(P[0].t,P[1].t,240);add(P[1].t,P[3].t,400);add(P[3].t,T,1400);
   mPath=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0x8fb4ff,transparent:true,opacity:.35}));missionGrp.add(mPath);
-  mTrail=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0xff9a5c}));mTrail.userData.n=pts.length;mTrail.userData.ts=pts.map((_,i)=>i);missionGrp.add(mTrail);
+  mTrail=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0xf2a93b}));mTrail.userData.n=pts.length;mTrail.userData.ts=pts.map((_,i)=>i);missionGrp.add(mTrail);
   // Zeitpunkt je Bahnpunkt merken, um die Spur bis zur aktuellen Missionszeit zu zeichnen
   const tl=[];const at=(a,z,n)=>{for(let i=0;i<=n;i++)tl.push(a+(z-a)*i/n)};at(0,P[0].t,30);at(P[0].t,P[1].t,240);at(P[1].t,P[3].t,400);at(P[3].t,T,1400);mTrail.userData.tl=tl}
 // Saturn V als 3D-Körper (Meter, Nase = +Z); je nach Missionszeit ohne abgeworfene Stufen
@@ -590,7 +632,7 @@ const pad=new THREE.Group();missionGrp.add(pad);
 {const tw=new THREE.Mesh(new THREE.BoxGeometry(.005,.005,RL*120/110.6),new THREE.MeshStandardMaterial({color:0xb23a2a,roughness:.7}));tw.position.set(0,.014,RL*60/110.6);pad.add(tw);
  const base=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,.002,24),new THREE.MeshStandardMaterial({color:0x8a8f94,roughness:.9}));base.rotation.x=Math.PI/2;pad.add(base);
  const c=document.createElement("canvas");c.width=640;c.height=96;const g=c.getContext("2d");g.fillStyle="rgba(8,12,26,.85)";g.beginPath();g.roundRect(4,4,632,88,22);g.fill();
- g.fillStyle="#fff";g.font="600 32px system-ui,sans-serif";g.textAlign="center";g.fillText("🚀 LC-39A · Kennedy Space Center",320,46);g.font="24px system-ui,sans-serif";g.fillStyle="#c3cce0";g.fillText("Florida, USA",320,80);
+ g.fillStyle="#eef0f5";g.font="500 32px Plex,system-ui,sans-serif";g.textAlign="center";g.fillText("LC-39A · Kennedy Space Center",320,46);g.font="24px Plex,system-ui,sans-serif";g.fillStyle="#a3a9b8";g.fillText("Florida, USA",320,80);
  const lab=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false,sizeAttenuation:false}));lab.scale.set(.26,.039,1);lab.center.set(.5,-1.6);lab.position.set(0,0,RL*1.2);lab.renderOrder=9;pad.add(lab)}
 function setRocket(st){if(st===rStage)return;rStage=st;while(rocket.children.length)rocket.remove(rocket.children[0]);rocket.add(saturn3D(st))}
 const stageOf=g=>g<161?0:g<548?1:g<12243?2:3;
@@ -650,7 +692,7 @@ function setModel(a){
 const qd=new THREE.Quaternion(),qt=new THREE.Quaternion();let A0=new THREE.Vector3(1,0,0),line=null,key="",sz=0,lastMode="",vw0=0,vh0=0,fadeMode="";
 // Start-/Zielpunkte auf der Erde
 const dot=c=>{const m=new THREE.Mesh(new THREE.SphereGeometry(.006,12,8),new THREE.MeshBasicMaterial({color:c}));m.visible=false;S.add(m);return m};
-const mFrom=dot(0xffffff),mTo=dot(0xff7a4d);
+const mFrom=dot(0xeef0f5),mTo=dot(0xf2a93b);
 // Kamera-Steuerung: Ziehen = drehen, Mausrad/2 Finger = zoomen, Tippen = Land anklicken
 const orb={yaw:0,pitch:0,zoom:1,lat:0,lon:0};
 const resetOrb=()=>{orb.yaw=orb.pitch=orb.lat=orb.lon=0;orb.zoom=1};
@@ -680,7 +722,7 @@ function setRoute(){
   if(!F.to)return;
   A0=V(F.from[1],F.from[0]);qd.setFromUnitVectors(A0,V(F.to[1],F.to[0]));
   const pts=[];for(let i=0;i<=100;i++)pts.push(pos(i/100,.002));
-  line=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0xff9a5c}));S.add(line)}
+  line=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0xf2a93b}));S.add(line)}
 function loop(){
   requestAnimationFrame(loop);
   {const k=(photo?"p":"")+(window.__mapv||0);if(k!==texKey&&(photo||window.__land)){texKey=k;buildTex()}}
