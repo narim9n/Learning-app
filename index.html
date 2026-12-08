@@ -11,10 +11,10 @@ body{background:radial-gradient(ellipse at 50% 0%,#14264a 0%,#070b17 70%);color:
 body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.7;background-image:radial-gradient(1px 1px at 12% 20%,#fff,transparent),radial-gradient(1px 1px at 80% 12%,#fff,transparent),radial-gradient(1.5px 1.5px at 30% 70%,#cfe3ff,transparent),radial-gradient(1px 1px at 65% 55%,#fff,transparent),radial-gradient(1px 1px at 90% 80%,#fff,transparent),radial-gradient(1px 1px at 8% 88%,#fff,transparent),radial-gradient(1.5px 1.5px at 50% 8%,#cfe3ff,transparent);animation:tw 6s ease-in-out infinite alternate}
 @keyframes tw{from{opacity:.35}to{opacity:.9}}
 h1{font-size:20px;margin:4px 0 0;letter-spacing:3px;font-weight:600;text-transform:uppercase;position:relative}
-#c{touch-action:none;cursor:grab;margin:4px 0;position:relative}
-#stage{position:relative}#sc{position:absolute;left:0;top:4px;display:none;transition:opacity .6s;cursor:pointer;border-radius:18px}
+#c{touch-action:none;cursor:grab;margin:4px 0;position:relative;z-index:2}
+#stage{position:relative}#sc{position:absolute;left:0;top:4px;display:none;transition:opacity .6s;cursor:pointer;border-radius:18px;z-index:6}
 #c3{position:absolute;left:0;top:4px;display:none;border-radius:18px;touch-action:none;cursor:grab}
-#info{position:absolute;left:6px;right:6px;bottom:10px;background:rgba(8,12,26,.92);border:1px solid rgba(255,255,255,.15);border-radius:14px;padding:10px 12px;font-size:13px;display:none;line-height:1.5}
+#info{z-index:5;position:absolute;left:6px;right:6px;bottom:10px;background:rgba(8,12,26,.92);border:1px solid rgba(255,255,255,.15);border-radius:14px;padding:10px 12px;font-size:13px;display:none;line-height:1.5}
 #info button{padding:8px;margin-top:6px;font-size:13px;width:100%;text-align:left}
 button.on{background:rgba(255,122,77,.25);border-color:#ff7a4d}
 .panel{width:100%;max-width:560px;background:rgba(255,255,255,.06);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.1);border-radius:20px;padding:16px;position:relative}
@@ -96,17 +96,19 @@ function drawAC(g,a,s){
 const EX=[{th:2.7,hw:1,pd:1.9,fx:1,liv:"#c0392b"},{th:7.7,hw:1,pd:3.9,liv:"#1f4fa3"},{th:11.8,liv:"#1f6fe0"},{th:12.5,liv:"#f2b705"},{th:17,liv:"#0b3d91"},{th:19.4,liv:"#c8102e"},{th:24.1,liv:"#00205b"},{th:12.2,liv:"#1a3c8f"}];
 AC.forEach((a,i)=>Object.assign(a,EX[i],{id:["cessna172","atr72","a320","b737","b787","b747","a380","concorde"][i]}));
 const mainX=a=>a.L/2-a.d-a.ch*.55;
+// Seitenleitwerk: Punkte [x, Höhe über Rumpfoberkante]; Vorderkante und Hinterkante nach hinten gepfeilt
+function finPts(a){const L=a.L,w=a.w,fh=Math.max(w*.8,a.th-(.5+w*.25)-w),cr=Math.min(L*.2,fh*1.25),ct=cr*.42,xb=-L/2+w*.9,xf=xb+cr,tt=xb-fh*.12;
+  return [[xf,0],[tt+ct,fh],[tt,fh],[xb,-w*.1]]}
 // Seitenansicht in Metern: Nase rechts, y nach oben, Boden bei y=0
 function drawSide(g,a,gu){
   const L=a.L,w=a.w,gh=.5+w*.25,X=d=>L/2-d,n=a.nose||w*1.4,top=gh+w,r=.3+w*.05;
   g.save();
   const gear=x=>{const u=a.fx?0:gu,yw=r*(1-u)+(gh+w*.1)*u;g.strokeStyle="#555";g.lineWidth=.25;g.beginPath();g.moveTo(x,gh+w*.3);g.lineTo(x,yw);g.stroke();if(u<.9){g.fillStyle="#1b1b1b";g.beginPath();g.arc(x,yw,r,0,7);g.fill()}};
   gear(mainX(a));gear(X(L*.12));
-  const fh=a.th-top,xf=-L/2+w*3.4,xb=-L/2+w*.4,xt=xf-fh*.7;
-  g.fillStyle=a.liv;g.beginPath();g.moveTo(xf,top-w*.1);g.lineTo(xt,a.th);g.lineTo(xt-(xf-xb)*.4,a.th);g.lineTo(xb,top-w*.1);g.fill();
+  g.fillStyle=a.liv;g.beginPath();finPts(a).forEach((q,i)=>g[i?"lineTo":"moveTo"](q[0],top-w*.1+q[1]));g.fill();
   g.fillStyle="#f5f7fa";g.beginPath();g.moveTo(L/2,gh+w*.45);g.quadraticCurveTo(L/2-n*.1,top,L/2-n,top);g.lineTo(-L/2+w*3.2,top);g.lineTo(-L/2,gh+w*.75);g.lineTo(-L/2,gh+w*.55);g.lineTo(-L/2+w*3.4,gh);g.lineTo(L/2-n*1.1,gh);g.quadraticCurveTo(L/2-n*.1,gh,L/2,gh+w*.45);g.fill();
   g.fillStyle=a.liv;g.fillRect(-L/2+w*3.4,gh+w*.3,L-w*3.4-n*.9,w*.1);
-  g.strokeStyle="#33405e";g.lineWidth=w*.1;g.setLineDash([w*.09,w*.11]);g.beginPath();g.moveTo(-L/2+w*3.6,gh+w*.66);g.lineTo(L/2-n*.9,gh+w*.66);g.stroke();g.setLineDash([]);
+  g.strokeStyle="#33405e";g.lineWidth=w*.1;g.lineDashOffset=0;g.setLineDash([w*.09,w*.11]);g.beginPath();g.moveTo(-L/2+w*3.6,gh+w*.66);g.lineTo(L/2-n*.9,gh+w*.66);g.stroke();g.setLineDash([]);
   g.fillStyle="#2a3550";g.beginPath();g.moveTo(L/2-n*.3,gh+w*.88);g.lineTo(L/2-n*.9,gh+w*.88);g.lineTo(L/2-n*.9,gh+w*.64);g.lineTo(L/2-n*.12,gh+w*.64);g.fill();
   const y0=a.hw?gh+w*.92:gh+w*.28,dih=a.hw?0:a.sp*.03;
   g.fillStyle=a.col;g.strokeStyle="#8a95a8";g.lineWidth=.12;g.beginPath();g.moveTo(X(a.d),y0);g.lineTo(X(a.d+a.sw),y0+dih);g.lineTo(X(a.d+a.sw+a.tc),y0+dih);g.lineTo(X(a.d+a.ch),y0-.1);g.closePath();g.fill();g.stroke();
@@ -161,10 +163,13 @@ function resize(){
 }
 addEventListener("resize",resize);resize();
 
-d3.json("https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-110m.json").then(w=>{
-  land=topojson.feature(w,w.objects.land);
-  borders=topojson.mesh(w,w.objects.countries,(a,b)=>a!==b);countries=topojson.feature(w,w.objects.countries).features;window.__land=land;window.__borders=borders;
-}).catch(()=>{$("sub").textContent="Weltkarte konnte nicht geladen werden (Internet?)."});
+// Erst die grobe Karte (schnell da), dann die detaillierte (1:50 Mio.) nachladen
+const MAP="https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-";
+// land/borders (2D-Ersatzkarte) bleiben grob, damit das Zeichnen schnell bleibt; Länderauswahl und 3D-Textur nehmen die feinste Karte
+const useMap=(w,fine)=>{const l=topojson.feature(w,w.objects.land),b=topojson.mesh(w,w.objects.countries,(a,b)=>a!==b);
+  if(!land||!fine){land=l;borders=b}if(fine||!window.__mapv){countries=topojson.feature(w,w.objects.countries).features;window.__land=l;window.__borders=b;window.__mapv=(window.__mapv||0)+1}};
+d3.json(MAP+"110m.json").then(w=>useMap(w,false)).catch(()=>{$("sub").textContent="Weltkarte konnte nicht geladen werden (Internet?)."});
+d3.json(MAP+"50m.json").then(w=>useMap(w,true)).catch(()=>{});
 
 d3.select(cv).call(d3.drag().container(cv).on("start",e=>{dragging=true;tween=null;sx=e.x;sy=e.y}).on("drag",e=>{
   const r=proj.rotate(),k=.4*(140/R);
@@ -190,15 +195,18 @@ function frame(now){
     proj.rotate([r[0]+dl*.04,r[1]+(-p[1]-r[1])*.04,0]);
   }else if(!dragging&&state==="idle"){const r=proj.rotate();proj.rotate([r[0]+.08,r[1],0])}
 
+  F3.rot=proj.rotate();F3.R=R;const gl=F3.globeGL&&F3.mode==="globe";
   ctx.clearRect(0,0,size,size);
   let g=ctx.createRadialGradient(cx,cy,R*.97,cx,cy,R*1.16);
   g.addColorStop(0,"rgba(90,170,255,.55)");g.addColorStop(1,"rgba(90,170,255,0)");
   ctx.fillStyle=g;ctx.beginPath();ctx.arc(cx,cy,R*1.16,0,7);ctx.fill();
-  g=ctx.createRadialGradient(cx-R*.35,cy-R*.35,R*.1,cx,cy,R);
+  // gl = Erde kommt als Satellitenbild aus WebGL darunter; sonst Vektorkarte als Ersatz
+  if(gl){ctx.save();ctx.globalCompositeOperation="destination-out";ctx.beginPath();path({type:"Sphere"});ctx.fill();ctx.restore()}
+  else{g=ctx.createRadialGradient(cx-R*.35,cy-R*.35,R*.1,cx,cy,R);
   g.addColorStop(0,"#245a96");g.addColorStop(1,"#0a1a38");
-  ctx.fillStyle=g;ctx.beginPath();path({type:"Sphere"});ctx.fill();
+  ctx.fillStyle=g;ctx.beginPath();path({type:"Sphere"});ctx.fill()}
   ctx.strokeStyle="rgba(255,255,255,.06)";ctx.lineWidth=.6;ctx.beginPath();path(grat);ctx.stroke();
-  if(land){
+  if(land&&!gl){
     ctx.fillStyle="#3f8a6e";ctx.beginPath();path(land);ctx.fill();
     ctx.strokeStyle="rgba(8,24,40,.45)";ctx.lineWidth=.5;ctx.beginPath();path(borders);ctx.stroke();
   }
@@ -284,6 +292,8 @@ function updDest(){const s=+fromSel.value,pl=plan(s);[...destSel.options].forEac
 
 const lock=b=>{fromSel.disabled=acSel.disabled=destSel.disabled=$("max").disabled=$("loc").disabled=b};
 
+// Wolken: [x-Start (Anteil Breite), Höhe m, Breite (Anteil), Parallaxe, Deckkraft, vor dem Flugzeug]
+const CL=[[.1,22,.3,.5,.65,0],[.7,30,.4,.6,.6,0],[.4,42,.35,.8,.75,0],[.9,50,.45,.9,.6,1],[.2,60,.4,1.1,.55,1],[.6,72,.5,1,.75,0],[.05,85,.45,1.2,.6,1]];
 // Start-/Landeszene (Seitenansicht, maßstabsgetreu zum Rumpf skaliert)
 function scene(kind){return new Promise(res=>{
   const a=plane(),sc=$("sc"),g=sc.getContext("2d"),dpr=window.devicePixelRatio||1,W=size,H=size,land=kind==="land",t0=performance.now();
@@ -314,7 +324,12 @@ function scene(kind){return new Promise(res=>{
     g.fillStyle="#1d2230";g.fillRect(0,gs,W,H);
     g.strokeStyle="#c9ced8";g.lineWidth=4;g.setLineDash([40,40]);g.lineDashOffset=dist*s;g.beginPath();g.moveTo(0,gs+(H-gs)*.3);g.lineTo(W,gs+(H-gs)*.3);g.stroke();g.setLineDash([]);
     g.fillStyle="rgba(0,0,0,"+.3*Math.max(0,1-alt/40)+")";g.beginPath();g.ellipse(px,gs+3,a.L*s*.4,3,0,0,7);g.fill();
+    // Wolken in fester Höhe (Meter): ziehen schneller vorbei, je näher sie sind; vordere Wolken liegen über dem Flugzeug
+    const cloud=(c)=>{const cy=gs-c[1]*s,cw=c[2]*W,x=(((c[0]*W-dist*s*c[3])%(W+cw*2))+W+cw*2)%(W+cw*2)-cw;if(cy<-60||cy>gs-10)return;
+      g.fillStyle="rgba(255,244,236,"+c[4]+")";g.beginPath();[[0,0,1],[-.35,.15,.7],[.35,.12,.75],[.12,-.22,.6]].forEach(b=>{g.moveTo(x+b[0]*cw+b[2]*cw*.35,cy+b[1]*cw*.5);g.ellipse(x+b[0]*cw,cy+b[1]*cw*.5,b[2]*cw*.35,b[2]*cw*.2,0,0,7)});g.fill()};
+    CL.forEach(c=>c[5]||cloud(c));
     g.save();g.translate(px,yp);g.scale(s,-s);g.translate(xm,0);g.rotate(pitch);g.translate(-xm,0);drawSide(g,a,gu);g.restore();
+    CL.forEach(c=>c[5]&&cloud(c));
     g.textAlign="center";g.fillStyle="#fff";g.font="600 14px system-ui,sans-serif";g.fillText(txt,W/2,H*.07);
     g.font="11px system-ui,sans-serif";g.fillStyle="rgba(255,255,255,.55)";g.fillText("Tippen zum Überspringen",W/2,H*.07+18);
     if(t>(land?7.8:8.4))fin();else requestAnimationFrame(loop);
@@ -383,29 +398,37 @@ updDest();
 import * as THREE from "three";
 import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
 const ROT_Y=0; // Grad: fliegt ein eigenes .glb-Modell rückwärts, hier 180 eintragen
-const F=window.F3,cv=document.getElementById("c3"),R=new THREE.WebGLRenderer({canvas:cv,antialias:true});
+const F=window.F3,cv=document.getElementById("c3"),R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});
 R.setPixelRatio(Math.min(2,devicePixelRatio||1));R.setClearColor(0x05070f,1);
+const ocam=new THREE.OrthographicCamera(-1,1,1,-1,.1,10);
 const S=new THREE.Scene(),cam=new THREE.PerspectiveCamera(60,1,.003,60);
 S.add(new THREE.AmbientLight(0xffffff,.85));const sun=new THREE.DirectionalLight(0xffffff,1.6);sun.position.set(3,2,4);S.add(sun);
 const V=(lat,lon)=>{const a=lat*Math.PI/180,o=lon*Math.PI/180;return new THREE.Vector3(Math.cos(a)*Math.cos(o),Math.sin(a),-Math.cos(a)*Math.sin(o))};
-const earth=new THREE.Mesh(new THREE.SphereGeometry(1,96,64),new THREE.MeshLambertMaterial({color:0x2a5d96}));S.add(earth);
-S.add(new THREE.Mesh(new THREE.SphereGeometry(1.025,64,48),new THREE.MeshBasicMaterial({color:0x5aaaff,transparent:true,opacity:.18,side:THREE.BackSide})));
-{const p=[];for(let i=0;i<900;i++){const v=new THREE.Vector3(Math.random()-.5,Math.random()-.5,Math.random()-.5).normalize().multiplyScalar(30);p.push(v.x,v.y,v.z)}
- const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(p,3));S.add(new THREE.Points(g,new THREE.PointsMaterial({color:0xffffff,size:.08})))}
-let tex=false;
-function buildTex(){const W=2048,H=1024,c=document.createElement("canvas");c.width=W;c.height=H;const g=c.getContext("2d");
+const earth=new THREE.Mesh(new THREE.SphereGeometry(1,160,120),new THREE.MeshLambertMaterial({color:0x2a5d96}));S.add(earth);
+// Satellitenbild (NASA Blue Marble), Relief und Wasser-Glanz aus dem three-globe-Paket
+const IMG="https://cdn.jsdelivr.net/npm/three-globe@2.41.12/example/img/",TL=new THREE.TextureLoader().setCrossOrigin("anonymous");
+let photo=null;{const i=new Image();i.crossOrigin="anonymous";i.onload=()=>{photo=i};i.src=IMG+"earth-blue-marble.jpg"}
+const relief=TL.load(IMG+"earth-topology.png"),water=TL.load(IMG+"earth-water.png");
+const atmo=new THREE.Mesh(new THREE.SphereGeometry(1.025,64,48),new THREE.MeshBasicMaterial({color:0x5aaaff,transparent:true,opacity:.18,side:THREE.BackSide}));S.add(atmo);
+let stars;{const p=[];for(let i=0;i<900;i++){const v=new THREE.Vector3(Math.random()-.5,Math.random()-.5,Math.random()-.5).normalize().multiplyScalar(30);p.push(v.x,v.y,v.z)}
+ const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(p,3));stars=new THREE.Points(g,new THREE.PointsMaterial({color:0xffffff,size:.08}));S.add(stars)}
+// Erdtextur: Satellitenbild (oder ersatzweise Vektorkarte) + Ländergrenzen; wird neu gebaut, wenn Bild oder detailliertere Karte ankommt
+let texKey="";
+function buildTex(){const W=Math.min(4096,R.capabilities.maxTextureSize),H=W/2,c=document.createElement("canvas");c.width=W;c.height=H;const g=c.getContext("2d");
   const p=d3.geoPath(d3.geoEquirectangular().fitSize([W,H],{type:"Sphere"}),g);
-  g.fillStyle="#1d5a96";g.fillRect(0,0,W,H);g.fillStyle="#3f8a6e";g.beginPath();p(window.__land);g.fill();
-  g.strokeStyle="rgba(8,24,40,.5)";g.lineWidth=1;g.beginPath();p(window.__borders);g.stroke();
-  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;earth.material=new THREE.MeshLambertMaterial({map:t});tex=true}
+  if(photo)g.drawImage(photo,0,0,W,H);
+  else{g.fillStyle="#1d5a96";g.fillRect(0,0,W,H);if(window.__land){g.fillStyle="#3f8a6e";g.beginPath();p(window.__land);g.fill()}}
+  if(window.__borders){g.strokeStyle=photo?"rgba(255,255,255,.22)":"rgba(8,24,40,.5)";g.lineWidth=W/2048;g.beginPath();p(window.__borders);g.stroke()}
+  const old=earth.material.map,t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=R.capabilities.getMaxAnisotropy();
+  earth.material=photo?new THREE.MeshPhongMaterial({map:t,bumpMap:relief,bumpScale:4,specularMap:water,specular:0x2a3a4a,shininess:18})
+    :new THREE.MeshLambertMaterial({map:t});if(old)old.dispose()}
 // eingebautes Ersatzmodell (Meter, Nase = +Z)
 function proc(a){const g=new THREE.Group(),L=a.L,w=a.w,n=a.nose||w*1.6,M=c=>new THREE.MeshStandardMaterial({color:c,roughness:.5,metalness:.2});
   const body=new THREE.Mesh(new THREE.LatheGeometry([[0,-L/2],[w*.12,-L/2],[w*.5,-L/2+w*3.2],[w*.5,L/2-n],[w*.3,L/2-n*.45],[0,L/2]].map(q=>new THREE.Vector2(q[0],q[1])),24),M(0xf3f5f8));body.geometry.rotateX(Math.PI/2);g.add(body);
   const wing=(d,ch,tc,sw,sp,y)=>{const Z=x=>L/2-x,sh=new THREE.Shape();sh.moveTo(w*.4,Z(d));sh.lineTo(sp/2,Z(d+sw));sh.lineTo(sp/2,Z(d+sw+tc));sh.lineTo(w*.4,Z(d+ch));sh.lineTo(-w*.4,Z(d+ch));sh.lineTo(-sp/2,Z(d+sw+tc));sh.lineTo(-sp/2,Z(d+sw));sh.lineTo(-w*.4,Z(d));
     const m=new THREE.Mesh(new THREE.ExtrudeGeometry(sh,{depth:Math.max(.15,w*.04),bevelEnabled:false}),M(0xc9d3e3));m.geometry.rotateX(Math.PI/2);m.position.y=y;g.add(m)};
   wing(a.d,a.ch,a.tc,a.sw,a.sp,a.hw?w*.45:-w*.2);if(a.ts)wing(a.td,a.tt*1.5,a.tt*.7,a.ts*.12,a.ts,w*.05);
-  const H=Math.max(w*.8,a.th-(.5+w*.25)-w),xf=-L/2+w*3.4,xb=-L/2+w*.4,xt=xf-H*.7,sh=new THREE.Shape();
-  sh.moveTo(xf,w*.35);sh.lineTo(xt,w*.35+H);sh.lineTo(xt-(xf-xb)*.4,w*.35+H);sh.lineTo(xb,w*.35);
+  const sh=new THREE.Shape();window.finPts(a).forEach((q,i)=>sh[i?"lineTo":"moveTo"](q[0],w*.35+q[1]));
   const fin=new THREE.Mesh(new THREE.ExtrudeGeometry(sh,{depth:w*.05,bevelEnabled:false}),M(a.liv));fin.geometry.rotateY(-Math.PI/2);fin.position.x=w*.025;g.add(fin);
   a.e.filter(e=>e[1]>0).forEach(e=>[1,-1].forEach(sd=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(w*.17,w*.17,e[2],12),M(0x8a95a8));m.geometry.rotateX(Math.PI/2);m.position.set(sd*e[1],a.pd?w*.4:-w*.3,L/2-e[0]-e[2]/2);g.add(m)}));
   return g}
@@ -451,10 +474,21 @@ function setRoute(){
   line=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0xff9a5c}));S.add(line)}
 function loop(){
   requestAnimationFrame(loop);
-  if(!tex&&window.__land)buildTex();
-  if(F.mode==="globe"){cv.style.display="none";lastMode="globe";return}
-  cv.style.display="block";
+  {const k=(photo?"p":"")+(window.__mapv||0);if(k!==texKey&&(photo||window.__land)){texKey=k;buildTex()}}
   if(F.size!==sz){sz=F.size;R.setSize(sz,sz,false);cv.style.width=cv.style.height=sz+"px";cam.aspect=1;cam.updateProjectionMatrix()}
+  const globe=F.mode==="globe";
+  // Globus-Ansicht: nur die Erde mit Satellitenbild rendern, deckungsgleich mit der d3-Projektion; die 2D-Ebene (Routen, Punkte) liegt darüber
+  F.globeGL=globe&&!!photo&&texKey[0]==="p";
+  if(globe&&!F.globeGL){cv.style.display="none";lastMode="globe";return}
+  cv.style.display="block";cv.style.zIndex=globe?1:3;
+  [P,mFrom,mTo,atmo,stars].forEach(o=>o.visible=!globe);if(line)line.visible=!globe;
+  if(globe){
+    const h=sz/2/F.R,r=F.rot;ocam.left=ocam.bottom=-h;ocam.right=ocam.top=h;ocam.updateProjectionMatrix();
+    ocam.position.copy(V(-r[1],-r[0]).multiplyScalar(3));ocam.up.set(0,1,0);ocam.lookAt(0,0,0);ocam.updateMatrixWorld();
+    // Licht kommt von vorn oben links, wie der Glanz der 2D-Ebene
+    sun.position.copy(ocam.position).add(new THREE.Vector3(-1.2,1.2,0).applyQuaternion(ocam.quaternion));
+    R.setClearColor(0,0);R.render(S,ocam);lastMode="globe";return}
+  sun.position.set(3,2,4);R.setClearColor(0x05070f,1);
   if(F.key!==key){key=F.key;setRoute();resetOrb()}
   if(lastMode!==F.mode)resetOrb();
   if(F.pid!==pk){pk=F.pid;setModel(F.spec)}
