@@ -31,7 +31,7 @@
 
 **Views**
 - **🌍 Globe:** NASA satellite imagery of the Earth. You can spin it.
-- **🎮 Chase:** a 3D camera following the plane or the rocket.
+- **🎥 Chase camera:** while a flight or the Moon mission is running, a small button above the globe switches to a 3D camera following the plane or the rocket.
 - The app runs on **iPhone, iPad and desktop**. On iPad and desktop, the globe is on the left and the controls are on the right.
 
 ## Install on iPhone or iPad
