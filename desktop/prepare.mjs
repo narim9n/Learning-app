@@ -37,7 +37,7 @@ if(missing.length){console.error("Nicht in FILES eingetragen:",missing);process.
 // "./" ist Pflicht: relative Pfade ohne ./ sind in der Importmap ungültig
 html=html.replaceAll(CDN,"./vendor/");
 writeFileSync(join(app,"index.html"),html);
-for(const f of ["himmel.js","mond.js","icon.png"])copyFileSync(join(root,f),join(app,f));
+for(const f of ["himmel.js","mond.js","flugzeuge3d.js","icon.png"])copyFileSync(join(root,f),join(app,f));
 for(const f of readdirSync(join(root,"models")))copyFileSync(join(root,"models",f),join(app,"models",f));
 
 for(const f of FILES){

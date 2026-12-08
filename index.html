@@ -251,6 +251,7 @@ function preview(){
   const a=plane(),g=$("pv").getContext("2d");g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,240,128);
   g.fillStyle="rgba(255,255,255,.15)";g.fillRect(0,116,240,1);
   g.translate(120,116);const k=200/75;g.scale(k,-k);drawSide(g,a,0);
+  if(window.PV3D)PV3D(a);
   $("acinfo").textContent=a.v+tr(" km/h · Reichweite "," km/h · range ")+a.r.toLocaleString(LANG)+tr(" km · Länge "," km · length ")+a.L.toLocaleString(LANG)+" m";
 }
 preview();
@@ -553,6 +554,7 @@ updDest();
 <script type="module">
 import * as THREE from "three";
 import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
+import {buildPlane} from "./flugzeuge3d.js?v=5";
 const ROT_Y=0; // Grad: fliegt ein eigenes .glb-Modell rückwärts, hier 180 eintragen
 const F=window.F3,cv=document.getElementById("c3"),R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});
 R.setPixelRatio(Math.min(2,devicePixelRatio||1));R.setClearColor(0x05070f,1);
@@ -670,23 +672,22 @@ function buildTex(){const W=Math.min(4096,R.capabilities.maxTextureSize),H=W/2,c
   const old=earth.material.map,t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=R.capabilities.getMaxAnisotropy();
   earth.material=photo?new THREE.MeshPhongMaterial({map:t,bumpMap:relief,bumpScale:4,specularMap:water,specular:0x2a3a4a,shininess:18})
     :new THREE.MeshLambertMaterial({map:t});if(old)old.dispose()}
-// eingebautes Ersatzmodell (Meter, Nase = +Z)
-function proc(a){const g=new THREE.Group(),L=a.L,w=a.w,n=a.nose||w*1.6,M=c=>new THREE.MeshStandardMaterial({color:c,roughness:.5,metalness:.2});
-  const body=new THREE.Mesh(new THREE.LatheGeometry([[0,-L/2],[w*.12,-L/2],[w*.5,-L/2+w*3.2],[w*.5,L/2-n],[w*.3,L/2-n*.45],[0,L/2]].map(q=>new THREE.Vector2(q[0],q[1])),24),M(0xf3f5f8));body.geometry.rotateX(Math.PI/2);g.add(body);
-  const wing=(d,ch,tc,sw,sp,y)=>{const Z=x=>L/2-x,sh=new THREE.Shape();sh.moveTo(w*.4,Z(d));sh.lineTo(sp/2,Z(d+sw));sh.lineTo(sp/2,Z(d+sw+tc));sh.lineTo(w*.4,Z(d+ch));sh.lineTo(-w*.4,Z(d+ch));sh.lineTo(-sp/2,Z(d+sw+tc));sh.lineTo(-sp/2,Z(d+sw));sh.lineTo(-w*.4,Z(d));
-    const m=new THREE.Mesh(new THREE.ExtrudeGeometry(sh,{depth:Math.max(.15,w*.04),bevelEnabled:false}),M(0xc9d3e3));m.geometry.rotateX(Math.PI/2);m.position.y=y;g.add(m)};
-  wing(a.d,a.ch,a.tc,a.sw,a.sp,a.hw?w*.45:-w*.2);if(a.ts)wing(a.td,a.tt*1.5,a.tt*.7,a.ts*.12,a.ts,w*.05);
-  const sh=new THREE.Shape();window.finPts(a).forEach((q,i)=>sh[i?"lineTo":"moveTo"](q[0],w*.35+q[1]));
-  const fin=new THREE.Mesh(new THREE.ExtrudeGeometry(sh,{depth:w*.05,bevelEnabled:false}),M(a.liv));fin.geometry.rotateY(-Math.PI/2);fin.position.x=w*.025;g.add(fin);
-  a.e.filter(e=>e[1]>0).forEach(e=>[1,-1].forEach(sd=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(w*.17,w*.17,e[2],12),M(0x8a95a8));m.geometry.rotateX(Math.PI/2);m.position.set(sd*e[1],a.pd?w*.4:-w*.3,L/2-e[0]-e[2]/2);g.add(m)}));
-  return g}
+// Vorschau im Panel: das 3D-Modell schräg von vorn, in einem eigenen kleinen Renderer
+let pvR=null;const pvS=new THREE.Scene(),pvC=new THREE.PerspectiveCamera(24,240/128,.1,1000);
+pvS.add(new THREE.HemisphereLight(0xdfe6f5,0x1a1e28,1.6));{const l=new THREE.DirectionalLight(0xffffff,1.8);l.position.set(-3,4,5);pvS.add(l)}
+window.PV3D=(a,ry=-.62,rx=.12)=>{try{if(!pvR){pvR=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});pvR.setPixelRatio(2);pvR.setSize(240,128,false)}
+  while(pvS.children.length>2)pvS.remove(pvS.children[2]);const m=buildPlane(a);m.rotation.y=ry;m.rotation.x=rx;pvS.add(m);
+  const b=new THREE.Box3().setFromObject(m),c=b.getCenter(new THREE.Vector3()),r=b.getSize(new THREE.Vector3()).length()/2;
+  pvC.position.set(c.x,c.y+r*1.15,c.z+r*2.55);pvC.lookAt(c);pvR.render(pvS,pvC);
+  const g=document.getElementById("pv").getContext("2d");g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,240,128);g.drawImage(pvR.domElement,0,0,240,128)}catch(e){}};
+let curProps=[],curLen=.03;
 const P=new THREE.Group();P.matrixAutoUpdate=false;S.add(P);let pk="";
 function setModel(a){
   while(P.children.length)P.remove(P.children[0]);
-  const len=.02+a.L*.0004,id=a.id;
+  const len=.02+a.L*.0004,id=a.id;curLen=len;
   const fit=o=>{if(pk!==id)return;const b=new THREE.Box3().setFromObject(o),z=b.getSize(new THREE.Vector3()),c=b.getCenter(new THREE.Vector3());o.position.sub(c);
-    const w=new THREE.Group();w.add(o);w.scale.setScalar(len/Math.max(z.x,z.z));w.rotation.y=ROT_Y*Math.PI/180;while(P.children.length)P.remove(P.children[0]);P.add(w)};
-  fit(proc(a));
+    const w=new THREE.Group();w.add(o);w.scale.setScalar(len/Math.max(z.x,z.z));w.rotation.y=ROT_Y*Math.PI/180;while(P.children.length)P.remove(P.children[0]);P.add(w);curProps=o.userData.props||[]};
+  fit(buildPlane(a));
   try{new GLTFLoader().load("models/"+id+".glb",g=>fit(g.scene),undefined,()=>{})}catch(_){}
 }
 const qd=new THREE.Quaternion(),qt=new THREE.Quaternion();let A0=new THREE.Vector3(1,0,0),line=null,key="",sz=0,lastMode="",vw0=0,vh0=0,fadeMode="";
@@ -767,7 +768,7 @@ function loop(){
   mTo.visible=!!F.to;if(F.to)mTo.position.copy(V(F.to[1],F.to[0]).multiplyScalar(1.001));
   if(!F.to){P.visible=false;if(!ptr.size)orb.lon+=.08;const la=Math.min(85,Math.max(-85,F.from[1]+orb.lat));
     cam.position.copy(V(la,F.from[0]+orb.lon).multiplyScalar(1+1.4*orb.zoom));cam.up.set(0,1,0);cam.lookAt(0,0,0);camLight(new THREE.Vector3());lastMode=F.mode;R.render(S,cam);return}
-  P.visible=true;
+  P.visible=true;curProps.forEach(p=>p.rotation.z+=.7);
   const t=Math.min(1,Math.max(0,F.prog)),h=Math.min(1,t/.06,(1-t)/.06),alt=.004+.02*h;
   const p=pos(t,alt),up=p.clone().normalize();
   let fw=t>=.996?p.clone().sub(pos(t-.004,alt)):pos(t+.004,alt).sub(p);
@@ -775,11 +776,11 @@ function loop(){
   P.matrix.makeBasis(new THREE.Vector3().crossVectors(up,fw),up,fw).setPosition(p);P.matrixWorldNeedsUpdate=true;
   // Kamera-Versatz im Flugzeug-System (x rechts, y oben, z vorn), gedreht durch Ziehen und skaliert durch Zoom
   const rt=new THREE.Vector3().crossVectors(up,fw);
-  const eu=new THREE.Euler(orb.pitch,orb.yaw,0,"YXZ"),o=new THREE.Vector3(0,.05,-.13).applyEuler(eu).multiplyScalar(orb.zoom);
-  let cp=p.clone().addScaledVector(rt,o.x).addScaledVector(up,o.y).addScaledVector(fw,o.z),look=p.clone().addScaledVector(fw,.04),cu=up;  if(lastMode!==F.mode)cam.position.copy(cp);else cam.position.lerp(cp,.15);
+  const eu=new THREE.Euler(orb.pitch,orb.yaw,0,"YXZ"),o=new THREE.Vector3(0,curLen*.95,-curLen*2.9).applyEuler(eu).multiplyScalar(orb.zoom);
+  let cp=p.clone().addScaledVector(rt,o.x).addScaledVector(up,o.y).addScaledVector(fw,o.z),look=p.clone().addScaledVector(fw,curLen*.6),cu=up;  if(lastMode!==F.mode)cam.position.copy(cp);else cam.position.lerp(cp,.15);
   lastMode=F.mode;cam.up.copy(cu);cam.lookAt(look);camLight(look);R.render(S,cam);
 }
-F.ready=true;loop();
+F.ready=true;loop();if(F.spec)window.PV3D(F.spec);
 </script>
 </body>
 </html>

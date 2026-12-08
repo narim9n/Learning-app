@@ -56,6 +56,7 @@ Grab **`Lernflug-Windows.exe`** from the [latest release](https://github.com/nar
 | `index.html` | The app: globe, flights, controls, 3D views |
 | `himmel.js` | Sky calculations: stars, Sun, Moon, planets |
 | `mond.js` | Moon mission: phases, mission clock, launch and landing scenes |
+| `flugzeuge3d.js` | Detailed 3D aircraft models built from each type's real dimensions |
 | `icon.png` | Home screen icon |
 | `models/` | Optional real 3D aircraft models (see `models/README.txt`) |
 | `desktop/` | Desktop build: offline bundling script and Neutralino config |
