@@ -21,6 +21,7 @@ const FILES=[
   "npm/three-globe@2.41.12/example/img/earth-topology.png",
   "npm/three-globe@2.41.12/example/img/earth-water.png",
   "gh/mrdoob/three.js@r160/examples/textures/planets/moon_1024.jpg",
+  "gh/mrdoob/three.js@r160/examples/textures/planets/earth_clouds_1024.png",
   "npm/@fontsource/ibm-plex-sans@5.1.1/files/ibm-plex-sans-latin-400-normal.woff2",
   "npm/@fontsource/ibm-plex-sans@5.1.1/files/ibm-plex-sans-latin-500-normal.woff2",
   "npm/@fontsource/ibm-plex-mono@5.1.1/files/ibm-plex-mono-latin-400-normal.woff2",
@@ -37,7 +38,7 @@ if(missing.length){console.error("Nicht in FILES eingetragen:",missing);process.
 // "./" ist Pflicht: relative Pfade ohne ./ sind in der Importmap ungültig
 html=html.replaceAll(CDN,"./vendor/");
 writeFileSync(join(app,"index.html"),html);
-for(const f of ["himmel.js","mond.js","flugzeuge3d.js","icon.png"])copyFileSync(join(root,f),join(app,f));
+for(const f of ["himmel.js","mond.js","flugzeuge3d.js","flughafen3d.js","icon.png"])copyFileSync(join(root,f),join(app,f));
 for(const f of readdirSync(join(root,"models")))copyFileSync(join(root,"models",f),join(app,"models",f));
 
 for(const f of FILES){

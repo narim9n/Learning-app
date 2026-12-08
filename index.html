@@ -38,6 +38,10 @@ h1 svg.i{color:var(--acc);width:18px;height:18px}
 /* kleiner Kamera-Knopf oben am Globus, nur während Flug oder Mission sichtbar */
 #camBtn{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:5;flex:none;height:32px;padding:0 12px;font-size:13px;background:rgba(11,13,20,.82);white-space:nowrap}
 #camBtn:active{transform:translateX(-50%) scale(.97)}
+/* Instrumentenleiste in der Verfolger-Kamera */
+#hud{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:5;display:flex;gap:16px;padding:8px 16px;background:rgba(11,13,20,.82);border:1px solid var(--line);border-radius:10px;font:400 12px/16px var(--mono);white-space:nowrap;font-variant-numeric:tabular-nums}
+#hud span{color:var(--t3);margin-right:6px}#hud b{color:var(--t1);font-weight:500}
+@media (max-width:420px){#hud{gap:10px;padding:8px 12px;font-size:11px}}
 #info{z-index:5;position:absolute;left:8px;right:8px;bottom:12px;background:rgba(17,20,28,.96);border:1px solid var(--line2);border-radius:16px;padding:12px;display:none}
 #info .head{display:flex;justify-content:space-between;align-items:center;font-weight:500;margin-bottom:8px}
 #info .head button{flex:none;width:28px;height:28px;padding:0;background:none;border:0;color:var(--t3)}
@@ -108,7 +112,7 @@ select option{color:#000}
 <canvas id="skybg"></canvas><div id="toast"></div>
 <h1><span data-icon="plane" class="mark"></span>Lernflug</h1>
 <div class="main">
-<div id="stage"><canvas id="c"></canvas><canvas id="c3"></canvas><div id="info"></div><button id="camBtn" hidden></button><canvas id="sc"></canvas></div>
+<div id="stage"><canvas id="c"></canvas><canvas id="c3"></canvas><div id="info"></div><button id="camBtn" hidden></button><div id="hud" hidden></div><canvas id="sc"></canvas></div>
 <div class="panel">
   <div id="moonUI" hidden>
     <button id="mBack" class="lang" data-icon="back" data-en="Back to flights">Zurück zum Lernflug</button>
@@ -420,7 +424,10 @@ const lock=b=>{fromSel.disabled=acSel.disabled=destSel.disabled=$("max").disable
 // Wolken: [x-Start (Anteil Breite), Höhe m, Breite (Anteil), Parallaxe, Deckkraft, vor dem Flugzeug]
 const CL=[[.1,22,.3,.5,.65,0],[.7,30,.4,.6,.6,0],[.4,42,.35,.8,.75,0],[.9,50,.45,.9,.6,1],[.2,60,.4,1.1,.55,1],[.6,72,.5,1,.75,0],[.05,85,.45,1.2,.6,1]];
 // Start-/Landeszene (Seitenansicht, maßstabsgetreu zum Rumpf skaliert)
-function scene(kind){return new Promise(res=>{
+function scene(kind){
+  // 3D-Flughafenszene, wenn three.js geladen ist; sonst die 2D-Seitenansicht
+  if(window.SCENE3D&&F3.ready){const f=LF();return SCENE3D(kind,plane(),kind==="land"?tr("Landeanflug · ","Final approach · ")+dest[0]+" "+dest[1]:tr("Startfreigabe · ","Cleared for takeoff · ")+f[0]+" → "+dest[0],tr("Tippen zum Überspringen","Tap to skip")).catch(()=>{})}
+  return new Promise(res=>{
   const a=plane(),sc=$("sc"),g=sc.getContext("2d"),dpr=window.devicePixelRatio||1,W=sc.width/dpr,H=sc.height/dpr,land=kind==="land",t0=performance.now();
   const s=Math.min(W,H*1.3)*.62/Math.max(a.L,26),gy=H*.7,vr=a.v>1500?95:a.v>700?75:a.v>400?55:30,rise=H*.33,xm=mainX(a);
   const f=LF(),txt=land?tr("Landeanflug · ","Final approach · ")+dest[0]:tr("Startfreigabe · ","Cleared for takeoff · ")+f[0]+" → "+dest[0];
@@ -466,7 +473,7 @@ function begin(){
   $("go").textContent=tr("Abbrechen","Cancel");$("go").classList.remove("p");$("go").disabled=false;$("sub").textContent=tr("Etappe ","Leg ")+(trip.leg+1)+"/"+(trip.path.length-1)+tr(" · bleib fokussiert"," · stay focused");
   iv2=setInterval(()=>{
     progress=Math.min(1,(Date.now()-startAt)/(endAt-startAt));
-    $("time").textContent=clock((endAt-Date.now())/1000);$("bar").style.width=progress*100+"%";
+    $("time").textContent=clock((endAt-Date.now())/1000);$("bar").style.width=progress*100+"%";hud();
     if(progress>=1){clearInterval(iv2);state="landing";$("go").disabled=true;$("time").textContent=tr("Landeanflug …","Approach …");$("sub").textContent="";scene("land").then(landed)}
   },250);
 }
@@ -522,10 +529,16 @@ function setCam(m){
   // 2D-Globus weich aus-/einblenden; in 3D nimmt die Bühne die Gesten für die 3D-Kamera an
   cv.style.opacity=m==="globe"?1:0;cv.style.pointerEvents=m==="globe"?"auto":"none"}
 // Kamera-Knopf: nur sichtbar, solange ein Flug läuft oder die Mondmission läuft; danach automatisch zurück zur Grundansicht
+// Instrumente: Reiseflughöhe je Typ, Geschwindigkeit über Grund, Kurs zum Ziel, Restdistanz
+function hud(){const el=$("hud"),on=tab==="flight"&&F3.mode==="chase"&&(state==="flying"||state==="landing")&&dest;el.hidden=!on;if(!on)return;
+  const a=plane(),f=LF(),t=progress,h=Math.min(1,t/.06,(1-t)/.06),cr={cessna172:2700,atr72:7600,concorde:18000,a320:11300,b737:11300}[a.id]||12200;
+  const p=cur(t),q=ll(dest),r=Math.PI/180,y=Math.sin((q[0]-p[0])*r)*Math.cos(q[1]*r),x=Math.cos(p[1]*r)*Math.sin(q[1]*r)-Math.sin(p[1]*r)*Math.cos(q[1]*r)*Math.cos((q[0]-p[0])*r);
+  const hdg=Math.round((Math.atan2(y,x)/r+360)%360),alt=Math.round(cr*h/10)*10,gs=Math.round(a.v*(.55+.45*h)),rem=Math.round(km(f,dest)*(1-t)),n=v=>v.toLocaleString(LANG);
+  el.innerHTML="<div><span>ALT</span><b>"+n(alt)+" m</b></div><div><span>GS</span><b>"+gs+" km/h</b></div><div><span>HDG</span><b>"+String(hdg).padStart(3,"0")+"°</b></div><div><span>"+dest[0]+"</span><b>"+n(rem)+" km</b></div>"}
 const camLive=()=>tab==="flight"?(state==="flying"||state==="landing"):(!!window.MOON&&MOON.running());
 function camBtn(){const b=$("camBtn"),live=camLive(),inChase=F3.mode===CHASE[tab];
   if(!live&&inChase){F3.mode=BASE[tab];cv.style.opacity=BASE[tab]==="globe"?1:0;cv.style.pointerEvents=BASE[tab]==="globe"?"auto":"none"}
-  b.hidden=!live||!F3.ready;
+  b.hidden=!live||!F3.ready;hud();
   F3.mode===CHASE[tab]?setIco(b,"globe",tab==="flight"?tr("Zurück zum Globus","Back to globe"):tr("Zurück zur Übersicht","Back to overview")):setIco(b,"video",tr("Verfolger-Kamera","Chase camera"))}
 $("camBtn").onclick=()=>setCam(F3.mode===CHASE[tab]?BASE[tab]:CHASE[tab]);
 function toast(msg){const t=$("toast");t.textContent=msg;t.classList.add("on");clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove("on"),4200)}
@@ -554,7 +567,9 @@ updDest();
 <script type="module">
 import * as THREE from "three";
 import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
-import {buildPlane} from "./flugzeuge3d.js?v=5";
+import {buildPlane} from "./flugzeuge3d.js?v=6";
+import {playScene} from "./flughafen3d.js?v=1";
+window.SCENE3D=playScene;
 const ROT_Y=0; // Grad: fliegt ein eigenes .glb-Modell rückwärts, hier 180 eintragen
 const F=window.F3,cv=document.getElementById("c3"),R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});
 R.setPixelRatio(Math.min(2,devicePixelRatio||1));R.setClearColor(0x05070f,1);
@@ -570,7 +585,13 @@ const earth=new THREE.Mesh(new THREE.SphereGeometry(1,160,120),new THREE.MeshLam
 const IMG="https://cdn.jsdelivr.net/npm/three-globe@2.41.12/example/img/",TL=new THREE.TextureLoader().setCrossOrigin("anonymous");
 let photo=null;{const i=new Image();i.crossOrigin="anonymous";i.onload=()=>{photo=i};i.src=IMG+"earth-blue-marble.jpg"}
 const relief=TL.load(IMG+"earth-topology.png"),water=TL.load(IMG+"earth-water.png");
-const atmo=new THREE.Mesh(new THREE.SphereGeometry(1.025,64,48),new THREE.MeshBasicMaterial({color:0x5aaaff,transparent:true,opacity:.18,side:THREE.BackSide}));S.add(atmo);
+// Atmosphäre: Schimmer, der zum Rand hin stärker wird (wie der Horizont vom Flugzeug aus)
+const atmo=new THREE.Mesh(new THREE.SphereGeometry(1.025,96,64),new THREE.ShaderMaterial({transparent:true,side:THREE.BackSide,blending:THREE.AdditiveBlending,depthWrite:false,
+  vertexShader:"varying vec3 vN;varying vec3 vP;void main(){vN=normalize(normalMatrix*normal);vec4 mv=modelViewMatrix*vec4(position,1.);vP=mv.xyz;gl_Position=projectionMatrix*mv;}",
+  fragmentShader:"varying vec3 vN;varying vec3 vP;void main(){float k=1.0-abs(dot(normalize(vN),normalize(-vP)));float a=pow(k,2.4);gl_FragColor=vec4(vec3(.36,.6,1.0)*a*1.5,a*.9);}"}));S.add(atmo);
+// Wolkenschicht knapp über der Erde (nur in den 3D-Ansichten)
+const clouds=new THREE.Mesh(new THREE.SphereGeometry(1.0035,128,96),new THREE.MeshLambertMaterial({transparent:true,opacity:.9,depthWrite:false}));clouds.visible=false;S.add(clouds);
+new THREE.TextureLoader().setCrossOrigin("anonymous").load("https://cdn.jsdelivr.net/gh/mrdoob/three.js@r160/examples/textures/planets/earth_clouds_1024.png",t=>{t.colorSpace=THREE.SRGBColorSpace;clouds.material.map=t;clouds.material.alphaMap=t;clouds.material.needsUpdate=true});
 cam.far=220;cam.updateProjectionMatrix();
 // Echter Sternenhimmel (erdfestes System wie die Erde): Sterne, Planeten, Sonne; alle 60 s neu berechnet
 const stars=new THREE.Group();S.add(stars);let skyT=0,sunDir=new THREE.Vector3(1,0,0),moonDir=new THREE.Vector3(0,0,1),moonKm=384400;
@@ -686,7 +707,7 @@ function setModel(a){
   while(P.children.length)P.remove(P.children[0]);
   const len=.02+a.L*.0004,id=a.id;curLen=len;
   const fit=o=>{if(pk!==id)return;const b=new THREE.Box3().setFromObject(o),z=b.getSize(new THREE.Vector3()),c=b.getCenter(new THREE.Vector3());o.position.sub(c);
-    const w=new THREE.Group();w.add(o);w.scale.setScalar(len/Math.max(z.x,z.z));w.rotation.y=ROT_Y*Math.PI/180;while(P.children.length)P.remove(P.children[0]);P.add(w);curProps=o.userData.props||[]};
+    const w=new THREE.Group();w.add(o);w.scale.setScalar(len/Math.max(z.x,z.z));w.rotation.y=ROT_Y*Math.PI/180;while(P.children.length)P.remove(P.children[0]);P.add(w);curProps=o.userData.props||[];curScale=w.scale.x;const es=(a.e||[]).map(e=>e[1]).filter(x=>x>0);curEng=es.length?[Math.max(...es),-Math.max(...es)]:[]};
   fit(buildPlane(a));
   try{new GLTFLoader().load("models/"+id+".glb",g=>fit(g.scene),undefined,()=>{})}catch(_){}
 }
@@ -701,8 +722,8 @@ const resetOrb=()=>{orb.yaw=orb.pitch=orb.lat=orb.lon=0;orb.zoom=1};
 const ptr=new Map(),stg=document.getElementById("stage");let downAt=null,moved=0,pinch=0;
 // Klicks auf Infofeld und Kamera-Knopf gehören nicht der 3D-Kamera (sonst schluckt die Zeiger-Erfassung den Knopfklick)
 const in3D=e=>F.mode!=="globe"&&!e.target.closest("#info,#camBtn");
-stg.addEventListener("pointerdown",e=>{if(!in3D(e))return;try{stg.setPointerCapture(e.pointerId)}catch(_){}ptr.set(e.pointerId,[e.clientX,e.clientY]);if(ptr.size===1){downAt=[e.clientX,e.clientY];moved=0}stg.style.cursor="grabbing"});
-stg.addEventListener("pointermove",e=>{
+stg.addEventListener("pointerdown",e=>{if(!in3D(e))return;lastTouch=performance.now();try{stg.setPointerCapture(e.pointerId)}catch(_){}ptr.set(e.pointerId,[e.clientX,e.clientY]);if(ptr.size===1){downAt=[e.clientX,e.clientY];moved=0}stg.style.cursor="grabbing"});
+stg.addEventListener("pointermove",e=>{if(ptr.size)lastTouch=performance.now();
   const p=ptr.get(e.pointerId);if(!p)return;const dx=e.clientX-p[0],dy=e.clientY-p[1];p[0]=e.clientX;p[1]=e.clientY;moved+=Math.abs(dx)+Math.abs(dy);
   if(ptr.size>=2){const [a,b]=[...ptr.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)orb.zoom=Math.min(4,Math.max(.3,orb.zoom*pinch/d));pinch=d;return}
   if(F.to||F.mode.startsWith("moon")){orb.yaw-=dx*.008;orb.pitch=Math.min(1.2,Math.max(-.5,orb.pitch+dy*.006))}
@@ -724,6 +745,22 @@ function setRoute(){
   A0=V(F.from[1],F.from[0]);qd.setFromUnitVectors(A0,V(F.to[1],F.to[0]));
   const pts=[];for(let i=0;i<=100;i++)pts.push(pos(i/100,.002));
   line=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0xf2a93b}));S.add(line)}
+// Kondensstreifen: Bänder entlang der Route hinter den äußeren Triebwerken, die nach hinten breiter und blasser werden (nur Jets im Reiseflug)
+let lastTouch=0,autoYaw=0,autoPitch=0,curScale=1,curEng=[];
+const TN=70,trailG=new THREE.Group();S.add(trailG);
+const mkTrail=()=>{const g=new THREE.BufferGeometry(),posA=new Float32Array((TN+1)*2*3),col=new Float32Array((TN+1)*2*3),idx=[];
+  for(let k=0;k<TN;k++){const a=k*2;idx.push(a,a+1,a+2,a+1,a+3,a+2)}g.setIndex(idx);g.setAttribute("position",new THREE.BufferAttribute(posA,3));g.setAttribute("color",new THREE.BufferAttribute(col,3));
+  const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));m.frustumCulled=false;trailG.add(m);return m};
+const trailMeshes=[mkTrail(),mkTrail()];
+function trails(t,hA,rt){
+  const jet=curEng.length&&F.spec&&F.spec.id!=="atr72"&&F.spec.id!=="cessna172";trailG.visible=jet&&F.mode==="chase";if(!trailG.visible)return;
+  const L1=pos(Math.min(1,t+.001),.01).distanceTo(pos(t,.01))/.001||1,off=curLen*.35/L1,span=Math.min(curLen*4/L1,Math.max(0,t-off-.065)),dt=span/TN;
+  if(span<=0){trailG.visible=false;return}
+  trailMeshes.forEach((m,si)=>{const ex=curEng[si]*curScale,P2=m.geometry.attributes.position,C=m.geometry.attributes.color;
+    for(let k=0;k<=TN;k++){const tk=Math.max(0,t-curLen*.35/L1-k*dt),alt=.004+.02*hA(tk),c=pos(tk,alt),u=c.clone().normalize(),f=pos(Math.min(1,tk+.002),alt).sub(c),r=new THREE.Vector3().crossVectors(u,f).normalize();
+      const wd=curLen*(.012+k*.0016),a=Math.pow(1-k/TN,1.6)*(k<3?k/3:1)*.55*Math.min(1,(hA(t)-.6)*3);
+      const q=c.clone().addScaledVector(r,ex);[-1,1].forEach((sd,j)=>{const v=q.clone().addScaledVector(r,sd*wd);P2.setXYZ(k*2+j,v.x,v.y,v.z);C.setXYZ(k*2+j,a,a,a*1.04)})}
+    P2.needsUpdate=true;C.needsUpdate=true})}
 function loop(){
   requestAnimationFrame(loop);
   {const k=(photo?"p":"")+(window.__mapv||0);if(k!==texKey&&(photo||window.__land)){texKey=k;buildTex()}}
@@ -742,7 +779,7 @@ function loop(){
   const moonMode=F.mode==="moon"||F.mode==="moonchase",flight=!globe&&!moonMode;
   if(performance.now()-skyT>60000||!skyT){skyT=performance.now();buildSky()}
   [P,mFrom,mTo].forEach(o=>o.visible=flight);if(line)line.visible=flight;
-  [atmo,stars,sunSprite,moonMesh].forEach(o=>o.visible=!globe);missionGrp.visible=moonMode;
+  [atmo,stars,sunSprite,moonMesh].forEach(o=>o.visible=!globe);clouds.visible=!globe&&!!clouds.material.map;clouds.rotation.y+=.00001;missionGrp.visible=moonMode;
   amb.intensity=.85;
   if(moonMode){
     R.setClearColor(SPACE,1);
@@ -764,20 +801,25 @@ function loop(){
   if(F.key!==key){key=F.key;setRoute();resetOrb()}
   if(lastMode!==F.mode)resetOrb();
   if(F.pid!==pk){pk=F.pid;setModel(F.spec)}
-  mFrom.position.copy(V(F.from[1],F.from[0]).multiplyScalar(1.001));mFrom.visible=true;
-  mTo.visible=!!F.to;if(F.to)mTo.position.copy(V(F.to[1],F.to[0]).multiplyScalar(1.001));
+  // Start-/Zielpunkte nur ohne Route zeigen: in der Nahansicht wären sie riesig
+  mFrom.position.copy(V(F.from[1],F.from[0]).multiplyScalar(1.001));mFrom.visible=!F.to;
+  mTo.visible=false;if(F.to)mTo.position.copy(V(F.to[1],F.to[0]).multiplyScalar(1.001));
   if(!F.to){P.visible=false;if(!ptr.size)orb.lon+=.08;const la=Math.min(85,Math.max(-85,F.from[1]+orb.lat));
     cam.position.copy(V(la,F.from[0]+orb.lon).multiplyScalar(1+1.4*orb.zoom));cam.up.set(0,1,0);cam.lookAt(0,0,0);camLight(new THREE.Vector3());lastMode=F.mode;R.render(S,cam);return}
-  P.visible=true;curProps.forEach(p=>p.rotation.z+=.7);
-  const t=Math.min(1,Math.max(0,F.prog)),h=Math.min(1,t/.06,(1-t)/.06),alt=.004+.02*h;
+  P.visible=true;curProps.forEach(p=>p.rotation.z+=.7);const nowS=performance.now()/1000;
+  const t=Math.min(1,Math.max(0,F.prog)),hA=x=>Math.min(1,x/.06,(1-x)/.06),h=hA(t),alt=.004+.02*h;
   const p=pos(t,alt),up=p.clone().normalize();
   let fw=t>=.996?p.clone().sub(pos(t-.004,alt)):pos(t+.004,alt).sub(p);
   fw.addScaledVector(up,-fw.dot(up)).normalize();
-  P.matrix.makeBasis(new THREE.Vector3().crossVectors(up,fw),up,fw).setPosition(p);P.matrixWorldNeedsUpdate=true;
-  // Kamera-Versatz im Flugzeug-System (x rechts, y oben, z vorn), gedreht durch Ziehen und skaliert durch Zoom
   const rt=new THREE.Vector3().crossVectors(up,fw);
-  const eu=new THREE.Euler(orb.pitch,orb.yaw,0,"YXZ"),o=new THREE.Vector3(0,curLen*.95,-curLen*2.9).applyEuler(eu).multiplyScalar(orb.zoom);
-  let cp=p.clone().addScaledVector(rt,o.x).addScaledVector(up,o.y).addScaledVector(fw,o.z),look=p.clone().addScaledVector(fw,curLen*.6),cu=up;  if(lastMode!==F.mode)cam.position.copy(cp);else cam.position.lerp(cp,.15);
+  // Steig-/Sinkflug-Neigung und leichte Turbulenz
+  const climb=t<.06?1:t>.94?-1:0,pitchA=climb*.08+.012*Math.sin(nowS*.9),rollA=.035*Math.sin(nowS*.55)+.014*Math.sin(nowS*1.7);
+  P.matrix.makeBasis(rt,up,fw).multiply(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(-pitchA,0,rollA,"YXZ"))).setPosition(p);P.matrixWorldNeedsUpdate=true;
+  trails(t,hA,rt);
+  // Kamera: hinter dem Flugzeug, weich gedämpft; ohne Eingabe eine langsame Kamerafahrt um das Flugzeug
+  const idle=!ptr.size&&performance.now()-lastTouch>4000;autoYaw+=((idle?.75*Math.sin(nowS*.09):0)-autoYaw)*.01;autoPitch+=((idle?.12+.1*Math.sin(nowS*.06):0)-autoPitch)*.01;
+  const eu=new THREE.Euler(orb.pitch+autoPitch,orb.yaw+autoYaw,0,"YXZ"),o=new THREE.Vector3(0,curLen*.7,-curLen*2.6).applyEuler(eu).multiplyScalar(orb.zoom);
+  let cp=p.clone().addScaledVector(rt,o.x).addScaledVector(up,o.y).addScaledVector(fw,o.z),look=p.clone().addScaledVector(fw,curLen*.45).addScaledVector(up,curLen*.12),cu=up;  if(lastMode!==F.mode)cam.position.copy(cp);else cam.position.lerp(cp,.08);
   lastMode=F.mode;cam.up.copy(cu);cam.lookAt(look);camLight(look);R.render(S,cam);
 }
 F.ready=true;loop();if(F.spec)window.PV3D(F.spec);

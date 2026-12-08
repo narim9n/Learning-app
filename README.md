@@ -14,7 +14,7 @@
 - **Destination:** roll a random destination, pick one from the list or tap a country on the globe. There are about 140 real airports worldwide.
 - **Aircraft:** eight real types with their real cruise speed and range, from the Cessna 172 via the A320, 787 and A380 to the Concorde. The Concorde gets you there faster, which means less study time.
 - **Fuel stops:** if a destination is out of range, the route is planned automatically with stopovers.
-- **Takeoff and landing:** both play as an animated side view.
+- **Takeoff and landing:** a 3D airport scene with your aircraft rolling, rotating, lifting off and touching down, filmed like a planespotter.
 - **Kudos and ranks:** you earn 1 kudo for every 10 minutes of study. Ranks go from passenger to flight legend.
 
 **Moon mission 🚀 (rare surprise)**
@@ -32,7 +32,7 @@
 
 **Views**
 - **🌍 Globe:** NASA satellite imagery of the Earth. You can spin it.
-- **🎥 Chase camera:** while a flight or the Moon mission is running, a small button above the globe switches to a 3D camera following the plane or the rocket.
+- **🎥 Chase camera:** while a flight or the Moon mission is running, a small button above the globe switches to a 3D camera following the plane or the rocket, with clouds, contrails and flight instruments (altitude, ground speed, heading, distance left).
 - The app runs on **iPhone, iPad and desktop**. On iPad and desktop, the globe is on the left and the controls are on the right.
 
 ## Install on iPhone or iPad
@@ -57,6 +57,7 @@ Grab **`Lernflug-Windows.exe`** from the [latest release](https://github.com/nar
 | `himmel.js` | Sky calculations: stars, Sun, Moon, planets |
 | `mond.js` | Moon mission: phases, mission clock, launch and landing scenes |
 | `flugzeuge3d.js` | Detailed 3D aircraft models built from each type's real dimensions |
+| `flughafen3d.js` | 3D takeoff and landing scene: runway, lights, terminal, spotter camera |
 | `icon.png` | Home screen icon |
 | `models/` | Optional real 3D aircraft models (see `models/README.txt`) |
 | `desktop/` | Desktop build: offline bundling script and Neutralino config |

@@ -82,7 +82,8 @@ function propeller(blades,D,col){
   for(let b=0;b<blades;b++){const bl=new THREE.Mesh(new THREE.BoxGeometry(D*.075,D*.47,D*.018),new THREE.MeshStandardMaterial({color:0x22262e,roughness:.6}));bl.geometry.translate(0,D*.25,0);bl.rotation.z=b*2*Math.PI/blades;bl.rotation.y=.25;g.add(bl)}
   return g}
 
-export function buildPlane(a){
+export function buildPlane(a,opt){
+  opt=opt||{};
   const T=TYPE[a.id]||TYPE.a320,g=new THREE.Group(),L=a.L,w=a.w,ry=w*T.H/2,props=[];
   const metal=new THREE.MeshStandardMaterial({color:new THREE.Color(a.id==="cessna172"?"#f1f0ea":a.id==="concorde"?"#eef1f5":"#d3d8df"),roughness:.45,metalness:.3,side:THREE.DoubleSide});
   const tailMat=new THREE.MeshStandardMaterial({color:new THREE.Color(a.liv),roughness:.5,metalness:.15,side:THREE.DoubleSide});
@@ -126,5 +127,17 @@ export function buildPlane(a){
     const tyre=new THREE.MeshStandardMaterial({color:0x1b1b1b,roughness:.8}),wheel=(x,y,z)=>{const wh=new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,.14,16),tyre);wh.rotation.z=Math.PI/2;wh.position.set(x,y,z);g.add(wh);
       const leg=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,.55,6),strutMat);leg.position.set(x*.8,y+.3,z);leg.rotation.z=x?-Math.sign(x)*.5:0;g.add(leg)};
     wheel(1.15,-ry-.55,Z(3.3));wheel(-1.15,-ry-.55,Z(3.3));wheel(0,-ry-.5,Z(.9))}
+  // Einziehfahrwerk (nur für Start und Landung): Hauptfahrwerk unter der Flügelwurzel, Bugfahrwerk vorn
+  let groundY=-ry-.75;
+  if(a.id==="cessna172")groundY=-ry-.75;
+  else if(opt.gear){const gear=new THREE.Group(),gh=.5+w*.25,r=.3+w*.05,yG=-ry-gh+r,metalG=new THREE.MeshStandardMaterial({color:0xb7bdc6,roughness:.4,metalness:.6}),tyre=new THREE.MeshStandardMaterial({color:0x17181a,roughness:.85});
+    const leg=(x,z,y0)=>{const l=new THREE.Mesh(new THREE.CylinderGeometry(r*.18,r*.18,y0-yG,8),metalG);l.position.set(x,(y0+yG)/2,z);gear.add(l)};
+    const wheels=(x,z,n,tw)=>{for(let k=0;k<n;k++)[-1,1].slice(0,tw).forEach(sd=>{const wh=new THREE.Mesh(new THREE.CylinderGeometry(r,r,r*.7,18),tyre);wh.rotation.z=Math.PI/2;wh.position.set(x+(tw>1?sd*r*.45:0),yG,z+(k-(n-1)/2)*r*2.2);gear.add(wh)})};
+    const zMain=L/2-a.d-a.ch*.55,mx=a.id==="atr72"?w*.55:Math.max(w*.6,2.2),bog=a.id==="b747"||a.id==="a380"||a.id==="b787"?2:1;
+    [1,-1].forEach(sd=>{leg(sd*mx,zMain,a.id==="atr72"?-ry*.4:yw);wheels(sd*mx,zMain,bog,2)});
+    if(a.id==="b747"||a.id==="a380")[1,-1].forEach(sd=>{leg(sd*w*.3,zMain-r*3,-ry*.6);wheels(sd*w*.3,zMain-r*3,2,2)});
+    const zN=L/2-L*.12;leg(0,zN,-ry*.5);wheels(0,zN,1,2);
+    g.add(gear);g.userData.gear=gear;groundY=yG-r}
+  g.userData.groundY=groundY;g.userData.mainZ=L/2-a.d-a.ch*.55;
   g.userData.props=props;
   return g}
