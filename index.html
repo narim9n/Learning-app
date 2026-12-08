@@ -82,8 +82,8 @@ select option{color:#000}
 <div class="main">
 <div id="stage"><canvas id="c"></canvas><canvas id="c3"></canvas><div id="info"></div><button id="camBtn" hidden></button><canvas id="sc"></canvas></div>
 <div class="panel">
-  <div class="tabs"><button id="tabF" class="on" data-en="✈ Flights">✈ Lernflug</button><button id="tabM" data-en="🚀 Moon mission">🚀 Mondmission</button></div>
   <div id="moonUI" hidden>
+    <button id="mBack" class="lang" style="margin:0 0 10px" data-en="← Back to flights">← Zurück zum Lernflug</button>
     <div class="ac"><canvas id="rv" width="240" height="128"></canvas><div><b style="font-size:15px">Saturn V · Apollo 11</b><small data-en="110.6 m tall · 2,950 t at liftoff · launched 16 July 1969, 13:32 UTC from LC-39A">110,6 m hoch · 2.950 t beim Start · Start am 16.07.1969 um 13:32 UTC von LC-39A</small></div></div>
     <div class="route" id="mPhase"></div>
     <div class="time" id="mClock">T+ 0:00:00</div>
@@ -107,6 +107,7 @@ select option{color:#000}
     <label><span data-en="Max. flight time">Max. Flugdauer</span><select id="max"><option value="2" data-en="2 h">2 Std.</option><option value="5" data-en="5 h">5 Std.</option><option value="9" data-en="9 h">9 Std.</option><option value="99" selected data-en="any">egal</option></select></label>
   </div>
   <div class="row"><button id="loc" style="font-size:13px;padding:9px" data-en="📍 Find nearest airport">📍 Nächsten Flughafen suchen</button></div>
+  <div class="row" id="mResumeRow" hidden><button id="mResume" style="font-size:13px;padding:9px"></button></div>
   </div>
   <div class="stats" id="stats"></div>
   <button id="lang" class="lang"></button>
@@ -122,8 +123,8 @@ window.tr=(de,en)=>LANG==="en"?en:de;document.documentElement.lang=LANG;</script
 <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
 <!-- ?v= bei jeder Änderung an diesen Dateien hochzählen, damit Browser nicht die alte Fassung aus dem Zwischenspeicher nehmen -->
-<script src="himmel.js?v=4"></script>
-<script src="mond.js?v=4"></script>
+<script src="himmel.js?v=5"></script>
+<script src="mond.js?v=5"></script>
 <script>
 // Flughäfen: IATA|Stadt|Breite|Länge
 const A=("FRA|Frankfurt|50.03|8.57;MUC|München|48.35|11.79;STR|Stuttgart|48.69|9.22;CGN|Köln/Bonn|50.87|7.14;HAM|Hamburg|53.63|9.99;BER|Berlin|52.37|13.50;ZRH|Zürich|47.46|8.55;VIE|Wien|48.11|16.57;PRG|Prag|50.10|14.26;AMS|Amsterdam|52.31|4.76;BRU|Brüssel|50.90|4.48;LUX|Luxemburg|49.63|6.20;CPH|Kopenhagen|55.62|12.65;WAW|Warschau|52.17|20.97;MXP|Mailand|45.63|8.72;BCN|Barcelona|41.30|2.08;DUB|Dublin|53.42|-6.27;LHR|London|51.47|-0.45;CDG|Paris|49.01|2.55;MAD|Madrid|40.47|-3.56;LIS|Lissabon|38.78|-9.13;FCO|Rom|41.80|12.25;ATH|Athen|37.94|23.94;IST|Istanbul|41.26|28.74;KEF|Reykjavik|63.99|-22.62;OSL|Oslo|60.19|11.10;HEL|Helsinki|60.32|24.96;SVO|Moskau|55.97|37.41;CAI|Kairo|30.12|31.41;RAK|Marrakesch|31.61|-8.04;LOS|Lagos|6.58|3.32;ACC|Accra|5.61|-0.17;NBO|Nairobi|-1.32|36.93;ADD|Addis Abeba|8.98|38.80;CPT|Kapstadt|-33.97|18.60;JNB|Johannesburg|-26.14|28.25;TNR|Antananarivo|-18.80|47.48;DXB|Dubai|25.25|55.36;RUH|Riad|24.96|46.70;IKA|Teheran|35.42|51.15;TLV|Tel Aviv|32.01|34.88;DEL|Delhi|28.56|77.10;BOM|Mumbai|19.09|72.87;KTM|Kathmandu|27.70|85.36;CMB|Colombo|7.18|79.88;DAC|Dhaka|23.84|90.40;BKK|Bangkok|13.69|100.75;SIN|Singapur|1.36|103.99;CGK|Jakarta|-6.13|106.66;MNL|Manila|14.51|121.02;HAN|Hanoi|21.22|105.81;HKG|Hongkong|22.31|113.91;PEK|Peking|40.08|116.58;PVG|Shanghai|31.14|121.81;ICN|Seoul|37.46|126.44;HND|Tokio|35.55|139.78;ULN|Ulaanbaatar|47.84|106.77;ALA|Almaty|43.35|77.04;TAS|Taschkent|41.26|69.28;VVO|Wladiwostok|43.40|132.15;YKS|Jakutsk|62.09|129.77;SYD|Sydney|-33.95|151.18;MEL|Melbourne|-37.67|144.84;PER|Perth|-31.94|115.97;DRW|Darwin|-12.41|130.88;AKL|Auckland|-37.01|174.79;SUV|Suva|-18.04|178.56;PPT|Papeete|-17.56|-149.61;HNL|Honolulu|21.32|-157.92;ANC|Anchorage|61.17|-150.00;YVR|Vancouver|49.19|-123.18;LAX|Los Angeles|33.94|-118.41;SFO|San Francisco|37.62|-122.38;DEN|Denver|39.86|-104.67;MEX|Mexiko-Stadt|19.44|-99.07;ORD|Chicago|41.98|-87.90;YYZ|Toronto|43.68|-79.63;JFK|New York|40.64|-73.78;MIA|Miami|25.79|-80.29;HAV|Havanna|22.99|-82.41;PTY|Panama-Stadt|9.07|-79.38;BOG|Bogotá|4.70|-74.14;UIO|Quito|-0.13|-78.36;LIM|Lima|-12.02|-77.11;LPB|La Paz|-16.51|-68.19;SCL|Santiago|-33.39|-70.79;EZE|Buenos Aires|-34.82|-58.54;GIG|Rio de Janeiro|-22.81|-43.25;MAO|Manaus|-3.04|-60.05;GOH|Nuuk|64.19|-51.68;LYR|Longyearbyen|78.25|15.47;MAN|Manchester|53.35|-2.27;EDI|Edinburgh|55.95|-3.37;BUD|Budapest|47.44|19.26;OTP|Bukarest|44.57|26.08;SOF|Sofia|42.70|23.41;BEG|Belgrad|44.82|20.31;ZAG|Zagreb|45.74|16.07;KBP|Kiew|50.35|30.90;RIX|Riga|56.92|23.97;ARN|Stockholm|59.65|17.93;NCE|Nizza|43.66|7.22;ALG|Algier|36.69|3.21;TUN|Tunis|36.85|10.23;DKR|Dakar|14.74|-17.49;KGL|Kigali|-1.97|30.14;LUN|Lusaka|-15.33|28.45;WDH|Windhuk|-22.48|17.46;ISB|Islamabad|33.55|72.83;KHI|Karatschi|24.91|67.16;KUL|Kuala Lumpur|2.75|101.71;TPE|Taipeh|25.08|121.23;DOH|Doha|25.27|51.61;AMM|Amman|31.72|35.99;TBS|Tiflis|41.67|44.95;SJO|San José|9.99|-84.21;GUA|Guatemala-Stadt|14.58|-90.53;CCS|Caracas|10.60|-66.99;MVD|Montevideo|-34.84|-56.03;ASU|Asunción|-25.24|-57.52;SEA|Seattle|47.45|-122.31;ATL|Atlanta|33.64|-84.43;DFW|Dallas|32.90|-97.04;YUL|Montreal|45.47|-73.74;DPS|Bali|-8.75|115.17;MLE|Malé|4.19|73.53;MRU|Mauritius|-20.43|57.68;NOU|Nouméa|-22.01|166.21;GRU|São Paulo|-23.43|-46.47").split(";").map(s=>{const p=s.split("|");return [p[0],p[1],+p[2],+p[3]]});
@@ -341,6 +342,7 @@ $("loc").onclick=()=>{
   },()=>{$("sub").textContent=tr("Standort nicht freigegeben – wähle den Flughafen manuell.","Location not allowed – pick your airport manually.")});
 };
 
+const MOON_CHANCE=1/50,moonOpen=()=>MOON.get()>0&&!MOON.done();
 $("rnd").onclick=()=>{
   if(busy())return;
   const f=A[fromSel.value],mx=parseFloat($("max").value)*60,ac=plane();
@@ -349,7 +351,11 @@ $("rnd").onclick=()=>{
   state="rolling";tween=null;$("go").disabled=true;$("rnd").disabled=true;dest=null;$("bar").style.width="0";
   $("sub").textContent=tr("Ziel wird ausgewürfelt …","Rolling a destination …");
   const iv=setInterval(()=>{const c=A[Math.floor(Math.random()*A.length)];$("route").textContent="🌍 "+c[1];$("time").textContent="…"},70);
-  setTimeout(()=>{clearInterval(iv);ready(ok[Math.floor(Math.random()*ok.length)])},1500);
+  setTimeout(()=>{clearInterval(iv);
+    // sehr seltener Treffer: der Mond (1 zu 50) – nur wenn gerade keine Mondmission angefangen ist
+    if(Math.random()<MOON_CHANCE&&!moonOpen()&&F3.ready){state="idle";$("rnd").disabled=false;$("route").textContent=tr("🌕 Der Mond!","🌕 The Moon!");
+      setTab("moon");toast(tr("🌕 Seltener Treffer: eine Mondmission mit der Saturn V!","🌕 Rare roll: a Moon mission with the Saturn V!"));return}
+    ready(ok[Math.floor(Math.random()*ok.length)])},1500);
 };
 
 const busy=()=>["flying","rolling","takeoff","landing"].includes(state);
@@ -484,15 +490,18 @@ function setTab(t){
   if(t===tab)return;
   if(t==="moon"&&(busy()||state==="refuel")){toast(tr("Beende erst deinen Flug ✈","Finish your flight first ✈"));return}
   if(t==="flight"&&MOON.running()){toast(tr("Pausiere erst die Mondmission 🚀","Pause the Moon mission first 🚀"));return}
-  tab=t;$("tabF").classList.toggle("on",t==="flight");$("tabM").classList.toggle("on",t==="moon");
+  tab=t;
   $("flightUI").hidden=t!=="flight";$("moonUI").hidden=t!=="moon";$("info").style.display="none";
-  setCam(BASE[t]);if(t==="moon"&&F3.mode!=="moon")F3.mode="globe";MOON.ui();camBtn()}
-$("tabF").onclick=()=>setTab("flight");$("tabM").onclick=()=>setTab("moon");
+  setCam(BASE[t]);if(t==="moon"&&F3.mode!=="moon")F3.mode="globe";MOON.ui();camBtn();updResume()}
+// angefangene Mondmission: im Lernflug fortsetzen können; Zurück aus der Mission
+function updResume(){const on=moonOpen();$("mResumeRow").hidden=!on;if(on)$("mResume").textContent=tr("🚀 Mondmission fortsetzen · T+ ","🚀 Resume Moon mission · T+ ")+clock(MOON.get())}
+$("mResume").onclick=()=>{if(busy()||state==="refuel"){toast(tr("Beende erst deinen Flug ✈","Finish your flight first ✈"));return}setTab("moon")};
+$("mBack").onclick=()=>{setTab("flight");if(!busy()&&state!=="refuel"&&!trip)reset(tr("Wähle ein Flugzeug und würfle ein Ziel.","Pick an aircraft and roll a destination."))};
 // Schnittstellen für die Mondmission
 window.LF_credit=(min,k)=>{stored+=min;kudos+=k;try{localStorage.setItem("lf_min",stored);localStorage.setItem("lf_k",kudos)}catch(e){}stats()};
-window.LF_lock=b=>{$("tabF").disabled=$("tabM").disabled=b;camBtn()};
+window.LF_lock=b=>{$("mBack").disabled=b;camBtn()};
 window.LF_toast=toast;
-MOON.init();
+MOON.init();updResume();
 // Sprache umschalten: Wahl merken und neu laden
 $("lang").textContent=tr("🌐 English","🌐 Deutsch");
 $("lang").onclick=()=>{if(busy()||MOON.running()){toast(tr("Erst Flug beenden oder Mission pausieren","Finish your flight or pause the mission first"));return}
@@ -647,7 +656,8 @@ const orb={yaw:0,pitch:0,zoom:1,lat:0,lon:0};
 const resetOrb=()=>{orb.yaw=orb.pitch=orb.lat=orb.lon=0;orb.zoom=1};
 // Die 3D-Fläche liegt als Hintergrund hinter der Seite; Gesten nimmt die Bühne (Platz des Globus) an, solange eine 3D-Ansicht aktiv ist
 const ptr=new Map(),stg=document.getElementById("stage");let downAt=null,moved=0,pinch=0;
-const in3D=e=>F.mode!=="globe"&&!e.target.closest("#info");
+// Klicks auf Infofeld und Kamera-Knopf gehören nicht der 3D-Kamera (sonst schluckt die Zeiger-Erfassung den Knopfklick)
+const in3D=e=>F.mode!=="globe"&&!e.target.closest("#info,#camBtn");
 stg.addEventListener("pointerdown",e=>{if(!in3D(e))return;try{stg.setPointerCapture(e.pointerId)}catch(_){}ptr.set(e.pointerId,[e.clientX,e.clientY]);if(ptr.size===1){downAt=[e.clientX,e.clientY];moved=0}stg.style.cursor="grabbing"});
 stg.addEventListener("pointermove",e=>{
   const p=ptr.get(e.pointerId);if(!p)return;const dx=e.clientX-p[0],dy=e.clientY-p[1];p[0]=e.clientX;p[1]=e.clientY;moved+=Math.abs(dx)+Math.abs(dy);

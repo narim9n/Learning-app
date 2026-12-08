@@ -1,6 +1,6 @@
 # ✈ Lernflug
 
-**A study timer disguised as a trip around the world:** pick an aircraft and a destination, and the real flight time becomes your study time. While you study, your plane flies live across a 3D globe. If you want a real challenge, take on the **Moon mission with the Saturn V**, which uses the actual Apollo 11 timeline.
+**A study timer disguised as a trip around the world:** pick an aircraft and a destination, and the real flight time becomes your study time. While you study, your plane flies live across a 3D globe. And if you're lucky, the dice send you on a **Moon mission with the Saturn V**, which uses the actual Apollo 11 timeline.
 
 **▶ Open the app: https://narim9n.github.io/Learning-app/**
 
@@ -17,7 +17,8 @@
 - **Takeoff and landing:** both play as an animated side view.
 - **Kudos and ranks:** you earn 1 kudo for every 10 minutes of study. Ranks go from passenger to flight legend.
 
-**Moon mission 🚀**
+**Moon mission 🚀 (rare surprise)**
+- **How to get it:** every roll of the random-destination dice has a **1 in 50** chance of landing on the Moon. A mission you've started stays saved, and you can pick it up again with "Resume Moon mission".
 - **Rocket:** the Saturn V, built to its real dimensions, lifts off from the real launch pad LC-39A at Kennedy Space Center.
 - **Real timeline:** the five phases follow Apollo 11, with **102 h 45 min** in total from liftoff to the landing of the lunar module "Eagle".
 - **In stages:** the mission clock only runs while you study. You can pause at any time, and your progress is saved.
