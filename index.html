@@ -12,6 +12,7 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.7;bac
 @keyframes tw{from{opacity:.35}to{opacity:.9}}
 h1{font-size:20px;margin:4px 0 0;letter-spacing:3px;font-weight:600;text-transform:uppercase;position:relative}
 #c{touch-action:none;cursor:grab;margin:4px 0;position:relative}
+#stage{position:relative}#sc{position:absolute;left:0;top:4px;display:none;transition:opacity .6s;cursor:pointer;border-radius:18px}
 .panel{width:100%;max-width:560px;background:rgba(255,255,255,.06);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.1);border-radius:20px;padding:16px;position:relative}
 .route{text-align:center;font-size:18px;min-height:26px}
 .time{text-align:center;font-size:48px;font-weight:200;font-variant-numeric:tabular-nums;margin:4px 0;letter-spacing:1px}
@@ -39,13 +40,14 @@ select option{color:#000}
 </head>
 <body>
 <h1>✈ Lernflug</h1>
-<canvas id="c"></canvas>
+<div id="stage"><canvas id="c"></canvas><canvas id="sc"></canvas></div>
 <div class="panel">
   <div class="route" id="route">Wohin geht die Reise?</div>
   <div class="time" id="time">–</div>
   <div class="sub" id="sub">Wähle ein Flugzeug und würfle ein Ziel.</div>
   <div class="bar"><i id="bar"></i></div>
   <div class="ac"><canvas id="pv" width="240" height="128"></canvas><div><select id="ac"></select><small id="acinfo"></small></div></div>
+  <div class="row"><select id="dest"></select></div>
   <div class="row"><button id="rnd">🎲 Zufallsziel</button><button id="go" class="p" disabled>Abflug</button></div>
   <div class="sel">
     <label>Abflughafen<select id="from"></select></label>
@@ -84,6 +86,28 @@ function drawAC(g,a,s){
   g.restore();
 }
 
+const EX=[{th:2.7,hw:1,pd:1.9,fx:1,liv:"#c0392b"},{th:7.7,hw:1,pd:3.9,liv:"#1f4fa3"},{th:11.8,liv:"#1f6fe0"},{th:12.5,liv:"#f2b705"},{th:17,liv:"#0b3d91"},{th:19.4,liv:"#c8102e"},{th:24.1,liv:"#00205b"},{th:12.2,liv:"#1a3c8f"}];
+AC.forEach((a,i)=>Object.assign(a,EX[i]));
+const mainX=a=>a.L/2-a.d-a.ch*.55;
+// Seitenansicht in Metern: Nase rechts, y nach oben, Boden bei y=0
+function drawSide(g,a,gu){
+  const L=a.L,w=a.w,gh=.5+w*.25,X=d=>L/2-d,n=a.nose||w*1.4,top=gh+w,r=.3+w*.05;
+  g.save();
+  const gear=x=>{const u=a.fx?0:gu,yw=r*(1-u)+(gh+w*.1)*u;g.strokeStyle="#555";g.lineWidth=.25;g.beginPath();g.moveTo(x,gh+w*.3);g.lineTo(x,yw);g.stroke();if(u<.9){g.fillStyle="#1b1b1b";g.beginPath();g.arc(x,yw,r,0,7);g.fill()}};
+  gear(mainX(a));gear(X(L*.12));
+  const fh=a.th-top,xf=-L/2+w*3.4,xb=-L/2+w*.4,xt=xf-fh*.7;
+  g.fillStyle=a.liv;g.beginPath();g.moveTo(xf,top-w*.1);g.lineTo(xt,a.th);g.lineTo(xt-(xf-xb)*.4,a.th);g.lineTo(xb,top-w*.1);g.fill();
+  g.fillStyle="#f5f7fa";g.beginPath();g.moveTo(L/2,gh+w*.45);g.quadraticCurveTo(L/2-n*.1,top,L/2-n,top);g.lineTo(-L/2+w*3.2,top);g.lineTo(-L/2,gh+w*.75);g.lineTo(-L/2,gh+w*.55);g.lineTo(-L/2+w*3.4,gh);g.lineTo(L/2-n*1.1,gh);g.quadraticCurveTo(L/2-n*.1,gh,L/2,gh+w*.45);g.fill();
+  g.fillStyle=a.liv;g.fillRect(-L/2+w*3.4,gh+w*.3,L-w*3.4-n*.9,w*.1);
+  g.strokeStyle="#33405e";g.lineWidth=w*.1;g.setLineDash([w*.09,w*.11]);g.beginPath();g.moveTo(-L/2+w*3.6,gh+w*.66);g.lineTo(L/2-n*.9,gh+w*.66);g.stroke();g.setLineDash([]);
+  g.fillStyle="#2a3550";g.beginPath();g.moveTo(L/2-n*.3,gh+w*.88);g.lineTo(L/2-n*.9,gh+w*.88);g.lineTo(L/2-n*.9,gh+w*.64);g.lineTo(L/2-n*.12,gh+w*.64);g.fill();
+  const y0=a.hw?gh+w*.92:gh+w*.28,dih=a.hw?0:a.sp*.03;
+  g.fillStyle=a.col;g.strokeStyle="#8a95a8";g.lineWidth=.12;g.beginPath();g.moveTo(X(a.d),y0);g.lineTo(X(a.d+a.sw),y0+dih);g.lineTo(X(a.d+a.sw+a.tc),y0+dih);g.lineTo(X(a.d+a.ch),y0-.1);g.closePath();g.fill();g.stroke();
+  const e1=a.e.filter(e=>e[1]>0);
+  e1.forEach(e=>{g.fillStyle="#9aa6ba";g.beginPath();g.ellipse(X(e[0])-e[2]/2,a.pd?y0-.1:gh+w*.14,e[2]/2,w*(a.pd?.12:.19),0,0,7);g.fill()});
+  if(a.pd){const px=e1.length?X(e1[0][0])+.1:L/2+.1,py=e1.length?y0-.1:gh+w*.5;g.fillStyle="rgba(255,255,255,.4)";g.beginPath();g.ellipse(px,py,.15,a.pd/2,0,0,7);g.fill()}
+  g.restore();
+}
 const $=i=>document.getElementById(i);
 const cv=$("c"),ctx=cv.getContext("2d");
 const proj=d3.geoOrthographic().clipAngle(90).rotate([-8.57,-45]);
@@ -95,6 +119,9 @@ A.forEach((c,i)=>{const o=document.createElement("option");o.value=i;o.textConte
 fromSel.value=A.findIndex(c=>c[0]==="FRA");
 AC.forEach((a,i)=>{const o=document.createElement("option");o.value=i;o.textContent=a.n;acSel.appendChild(o)});
 acSel.value=2;
+const destSel=$("dest");
+{const o=document.createElement("option");o.value="";o.textContent="🎯 Ziel selbst wählen …";destSel.appendChild(o)}
+A.forEach((c,i)=>{const o=document.createElement("option");o.value=i;o.textContent=c[0]+" · "+c[1];destSel.appendChild(o)});
 const plane=()=>AC[acSel.value];
 const ll=c=>[c[3],c[2]];
 const km=(a,b)=>d3.geoDistance(ll(a),ll(b))*6371;
@@ -104,9 +131,10 @@ const clock=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/3600)+":"+String(
 const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
 
 function preview(){
-  const a=plane(),p=$("pv"),g=p.getContext("2d");g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,240,128);
-  g.translate(120,64);drawAC(g,a,Math.min(210/a.L,112/a.sp));
-  $("acinfo").textContent=a.v+" km/h · Reichweite "+a.r.toLocaleString("de")+" km";
+  const a=plane(),g=$("pv").getContext("2d");g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,240,128);
+  g.fillStyle="rgba(255,255,255,.15)";g.fillRect(0,116,240,1);
+  g.translate(120,116);const k=200/75;g.scale(k,-k);drawSide(g,a,0);
+  $("acinfo").textContent=a.v+" km/h · Reichweite "+a.r.toLocaleString("de")+" km · Länge "+a.L.toLocaleString("de")+" m";
 }
 preview();
 
@@ -118,7 +146,7 @@ const stats=()=>{$("stats").textContent="Bisher gelernt: "+fmt(stored)+"  ·  "+
 function resize(){
   size=Math.min(innerWidth-24,560);const dpr=window.devicePixelRatio||1;
   cv.width=cv.height=size*dpr;cv.style.width=cv.style.height=size+"px";
-  ctx.setTransform(dpr,0,0,dpr,0,0);R=size/2*.88;proj.translate([size/2,size/2]).scale(R);
+  const sc=$("sc");sc.width=sc.height=size*dpr;sc.style.width=sc.style.height=size+"px";ctx.setTransform(dpr,0,0,dpr,0,0);R=size/2*.88;proj.translate([size/2,size/2]).scale(R);
 }
 addEventListener("resize",resize);resize();
 
@@ -193,10 +221,10 @@ function frame(now){
 }
 requestAnimationFrame(frame);
 
-function reset(msg){dest=null;state="idle";$("go").disabled=true;$("route").textContent="Wohin geht die Reise?";$("time").textContent="–";$("bar").style.width="0";$("sub").textContent=msg}
-fromSel.onchange=()=>{if(state==="flying")return;const f=A[fromSel.value];turnTo(f[3],f[2],1000);reset("Abflug in "+f[1]+" – würfle ein Ziel.")};
+function reset(msg){dest=null;destSel.value="";state="idle";$("go").disabled=true;$("route").textContent="Wohin geht die Reise?";$("time").textContent="–";$("bar").style.width="0";$("sub").textContent=msg}
+fromSel.onchange=()=>{if(state==="flying")return;updDest();const f=A[fromSel.value];turnTo(f[3],f[2],1000);reset("Abflug in "+f[1]+" – würfle ein Ziel.")};
 acSel.onchange=()=>{
-  preview();if(state!=="ready")return;
+  preview();updDest();if(state!=="ready")return;
   const f=A[fromSel.value];
   if(km(f,dest)>plane().r){reset("Zu weit für dieses Flugzeug – würfle neu.");return}
   total=mins(f,dest);$("time").textContent=fmt(total);$("sub").textContent=plane().n+": "+fmt(total)+" Lernzeit.";
@@ -211,40 +239,91 @@ $("loc").onclick=()=>{
 };
 
 $("rnd").onclick=()=>{
-  if(state==="flying"||state==="rolling")return;
+  if(busy())return;
   const f=A[fromSel.value],mx=parseFloat($("max").value)*60,ac=plane();
   const ok=A.filter(c=>{const d=km(f,c);return c!==f&&d>=80&&d<=ac.r&&mins(f,c)<=mx});
   if(!ok.length){$("sub").textContent="Kein Ziel in Reichweite – anderes Flugzeug oder mehr Zeit wählen.";return}
   state="rolling";tween=null;$("go").disabled=true;$("rnd").disabled=true;dest=null;$("bar").style.width="0";
   $("sub").textContent="Ziel wird ausgewürfelt …";
   const iv=setInterval(()=>{const c=A[Math.floor(Math.random()*A.length)];$("route").textContent="🌍 "+c[1];$("time").textContent="…"},70);
-  setTimeout(()=>{
-    clearInterval(iv);dest=ok[Math.floor(Math.random()*ok.length)];total=mins(f,dest);progress=0;
-    const m=d3.geoInterpolate(ll(f),ll(dest))(.5);turnTo(m[0],m[1],1500);
-    state="ready";$("rnd").disabled=false;$("go").disabled=false;$("go").textContent="Abflug";
-    $("route").textContent=f[0]+" "+f[1]+" → "+dest[0]+" "+dest[1];$("route").classList.remove("pop");void $("route").offsetWidth;$("route").classList.add("pop");
-    $("time").textContent=fmt(total);$("sub").textContent=ac.n+": "+Math.round(km(f,dest)).toLocaleString("de")+" km – das ist deine Lernzeit.";
-  },1500);
+  setTimeout(()=>{clearInterval(iv);ready(ok[Math.floor(Math.random()*ok.length)])},1500);
 };
 
-const lock=b=>{fromSel.disabled=acSel.disabled=$("max").disabled=$("loc").disabled=b};
-$("go").onclick=()=>{
-  if(state==="flying"){clearInterval(iv2);state="ready";progress=0;lock(false);$("go").textContent="Abflug";$("rnd").disabled=false;$("time").textContent=fmt(total);$("bar").style.width="0";$("sub").textContent="Flug abgebrochen.";return}
-  state="flying";startAt=Date.now();endAt=startAt+total*60000;progress=0;lock(true);
-  $("go").textContent="Abbrechen";$("rnd").disabled=true;$("sub").textContent="Im Flug – bleib fokussiert ✈";
+const busy=()=>["flying","rolling","takeoff","landing"].includes(state);
+function ready(c){
+  const f=A[fromSel.value],ac=plane();dest=c;total=mins(f,c);progress=0;destSel.value=A.indexOf(c);
+  const m=d3.geoInterpolate(ll(f),ll(c))(.5);turnTo(m[0],m[1],1500);
+  state="ready";$("rnd").disabled=false;$("go").disabled=false;$("go").textContent="Abflug";
+  $("route").textContent=f[0]+" "+f[1]+" → "+c[0]+" "+c[1];$("route").classList.remove("pop");void $("route").offsetWidth;$("route").classList.add("pop");
+  $("time").textContent=fmt(total);$("sub").textContent=ac.n+": "+Math.round(km(f,c)).toLocaleString("de")+" km – das ist deine Lernzeit.";
+}
+destSel.onchange=()=>{if(busy()||!destSel.value)return;ready(A[destSel.value])};
+function updDest(){const f=A[fromSel.value],ac=plane();[...destSel.options].forEach(o=>{if(o.value==="")return;const c=A[o.value],d=km(f,c);o.disabled=c===f||d>ac.r||d<80;o.textContent=c[0]+" · "+c[1]+(o.disabled?"":" – "+fmt(mins(f,c)))})}
+
+const lock=b=>{fromSel.disabled=acSel.disabled=destSel.disabled=$("max").disabled=$("loc").disabled=b};
+
+// Start-/Landeszene (Seitenansicht, maßstabsgetreu zum Rumpf skaliert)
+function scene(kind){return new Promise(res=>{
+  const a=plane(),sc=$("sc"),g=sc.getContext("2d"),dpr=window.devicePixelRatio||1,W=size,H=size,land=kind==="land",t0=performance.now();
+  const s=W*.62/Math.max(a.L,26),gy=H*.7,vr=a.v>1500?95:a.v>700?75:a.v>400?55:30,rise=H*.33,xm=mainX(a);
+  const f=A[fromSel.value],txt=land?"Landeanflug · "+dest[0]:"Startfreigabe · "+f[0]+" → "+dest[0];
+  let done=false,dist=0,last=t0;
+  const fin=()=>{if(done)return;done=true;sc.style.opacity=0;setTimeout(()=>{sc.style.display="none"},600);res()};
+  sc.style.display="block";sc.style.opacity=1;sc.onclick=fin;
+  (function loop(now){
+    if(done)return;const t=(now-t0)/1000,dt=Math.min(.05,(now-last)/1000);last=now;
+    let v,alt=0,pitch=0,gu=0;
+    if(!land){
+      v=t<4.2?vr*t/4.2:vr*(1+.4*Math.min(1,(t-4.2)/4));
+      if(t>4.8)alt=9*Math.pow(t-4.8,1.5);
+      pitch=Math.min(1,Math.max(0,(t-4.2)/1.3))*.23;gu=Math.min(1,Math.max(0,(t-5.8)/1));
+    }else{
+      v=t<3?vr*1.15:vr*1.15*Math.max(0,1-(t-3)/4.5);
+      if(t<3)alt=9*Math.pow(3-t,1.5);
+      pitch=t<3?.06:Math.max(0,.06*(1-(t-3)/.8));
+    }
+    dist+=v*dt;
+    g.setTransform(dpr,0,0,dpr,0,0);
+    const gs=gy+Math.max(0,alt*s-rise),yp=gs-alt*s,px=W*.46;
+    const sky=g.createLinearGradient(0,0,0,H);sky.addColorStop(0,"#0b1b3d");sky.addColorStop(.55,"#5b6fb0");sky.addColorStop(.85,"#ffb27a");
+    g.fillStyle=sky;g.fillRect(0,0,W,H);
+    g.fillStyle="#ffd9a0";g.shadowColor="#ffb27a";g.shadowBlur=40;g.beginPath();g.arc(W*.78,gs-H*.14,H*.05,0,7);g.fill();g.shadowBlur=0;
+    g.fillStyle="#27345c";for(let i=0;i<5;i++){const x=(((i*W/3.5-dist*s*.02)%(W+200))+W+200)%(W+200)-100,h=50+(i*37%40);g.beginPath();g.moveTo(x-90,gs);g.lineTo(x,gs-h);g.lineTo(x+90,gs);g.fill()}
+    g.fillStyle="#1d2230";g.fillRect(0,gs,W,H);
+    g.strokeStyle="#c9ced8";g.lineWidth=4;g.setLineDash([40,40]);g.lineDashOffset=dist*s;g.beginPath();g.moveTo(0,gs+(H-gs)*.3);g.lineTo(W,gs+(H-gs)*.3);g.stroke();g.setLineDash([]);
+    g.fillStyle="rgba(0,0,0,"+.3*Math.max(0,1-alt/40)+")";g.beginPath();g.ellipse(px,gs+3,a.L*s*.4,3,0,0,7);g.fill();
+    g.save();g.translate(px,yp);g.scale(s,-s);g.translate(xm,0);g.rotate(pitch);g.translate(-xm,0);drawSide(g,a,gu);g.restore();
+    g.textAlign="center";g.fillStyle="#fff";g.font="600 14px system-ui,sans-serif";g.fillText(txt,W/2,H*.07);
+    g.font="11px system-ui,sans-serif";g.fillStyle="rgba(255,255,255,.55)";g.fillText("Tippen zum Überspringen",W/2,H*.07+18);
+    if(t>(land?7.8:8.4))fin();else requestAnimationFrame(loop);
+  })(t0);
+})}
+
+function begin(){
+  state="flying";startAt=Date.now();endAt=startAt+total*60000;progress=0;
+  $("go").textContent="Abbrechen";$("go").disabled=false;$("sub").textContent="Im Flug – bleib fokussiert ✈";
   iv2=setInterval(()=>{
     progress=Math.min(1,(Date.now()-startAt)/(endAt-startAt));
     $("time").textContent=clock((endAt-Date.now())/1000);$("bar").style.width=progress*100+"%";
-    if(progress>=1){
-      clearInterval(iv2);state="landed";landedAt=performance.now();stored+=total;flights++;lock(false);
-      try{localStorage.setItem("lf_min",stored);localStorage.setItem("lf_n",flights)}catch(e){}
-      stats();$("time").textContent="Gelandet! 🛬";$("time").classList.add("pop");
-      $("sub").textContent="Willkommen in "+dest[1]+" – "+fmt(total)+" gelernt.";
-      $("go").textContent="Abflug";$("go").disabled=true;$("rnd").disabled=false;
-      setTimeout(()=>$("time").classList.remove("pop"),600);
-    }
+    if(progress>=1){clearInterval(iv2);state="landing";$("go").disabled=true;$("time").textContent="Landeanflug …";$("sub").textContent="";scene("land").then(landed)}
   },250);
+}
+function landed(){
+  state="landed";landedAt=performance.now();stored+=total;flights++;lock(false);
+  try{localStorage.setItem("lf_min",stored);localStorage.setItem("lf_n",flights)}catch(e){}
+  stats();$("time").textContent="Gelandet! 🛬";$("time").classList.add("pop");
+  $("sub").textContent="Willkommen in "+dest[1]+" – "+fmt(total)+" gelernt.";
+  $("go").textContent="Abflug";$("go").disabled=true;$("rnd").disabled=false;
+  setTimeout(()=>$("time").classList.remove("pop"),600);
+}
+$("go").onclick=()=>{
+  if(state==="flying"){clearInterval(iv2);state="ready";progress=0;lock(false);$("go").textContent="Abflug";$("rnd").disabled=false;$("time").textContent=fmt(total);$("bar").style.width="0";$("sub").textContent="Flug abgebrochen.";return}
+  if(state!=="ready")return;
+  state="takeoff";lock(true);$("rnd").disabled=true;$("go").disabled=true;$("sub").textContent="Startfreigabe erteilt …";
+  const f=A[fromSel.value];turnTo(f[3],f[2],1500);
+  scene("take").then(begin);
 };
+updDest();
 </script>
 </body>
 </html>
