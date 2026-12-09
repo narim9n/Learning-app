@@ -4,6 +4,8 @@
 
 **▶ Open the app: https://narim9n.github.io/Learning-app/**
 
+**Follow on TikTok: [@lernflug](https://www.tiktok.com/@lernflug)**
+
 ![Lernflug](docs/screenshot.png)
 
 > Available in **English and German**: the app picks your device language, and you can switch with the 🌐 button at the bottom of the panel (or open it with `?lang=en` / `?lang=de`).

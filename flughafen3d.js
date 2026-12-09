@@ -88,7 +88,9 @@ export function playScene(kind,a,title,sub){return new Promise(res=>{
     fx.step(dt);
     // Kamera: Planespotter neben der Bahn, folgt weich, Teleobjektiv hält das Flugzeug groß im Bild
     look.lerp(new THREE.Vector3(0,s.y+gy*.6+L*.08,s.z),t<.05?1:.12);cam.lookAt(look);
-    const dist=cam.position.distanceTo(look),want=THREE.MathUtils.radToDeg(2*Math.atan(L*1.25/dist));cam.fov+= (Math.min(55,Math.max(9,want))-cam.fov)*.08;cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();
+    const dist=cam.position.distanceTo(look),asp=innerWidth/innerHeight;
+    // Hochformat (Handy, Video): an der Bildbreite ausrichten, damit das Flugzeug die Breite füllt
+    const want=asp<1?THREE.MathUtils.radToDeg(2*Math.atan(Math.tan(Math.atan(L*.58/dist))/asp)):THREE.MathUtils.radToDeg(2*Math.atan(L*1.25/dist));cam.fov+= (Math.min(55,Math.max(9,want))-cam.fov)*.08;cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();
     sun.target.position.copy(look);sun.position.copy(look).add(new THREE.Vector3(-260,140,200));const sc=sun.shadow.camera,e=L*1.2;sc.left=-e;sc.right=e;sc.top=e;sc.bottom=-e;sc.near=10;sc.far=900;sc.updateProjectionMatrix();
     R.render(S,cam);
     if(t>T)fin();else requestAnimationFrame(loop)})(t0)})}

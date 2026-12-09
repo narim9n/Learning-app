@@ -43,6 +43,7 @@
   "nativeAllowList": [
     "window.setFullScreen",
     "window.exitFullScreen",
-    "window.isFullScreen"
+    "window.isFullScreen",
+    "os.open"
   ]
 }

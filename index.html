@@ -133,6 +133,8 @@ select option{color:#000}
 .fsb svg.i{color:var(--t2)}
 .lang{display:flex;flex:none;margin:12px auto 0;height:32px;padding:0 12px;font-size:12px;font-weight:400;color:var(--t3);background:none;border-color:transparent;box-shadow:none}
 .lang:hover:not(:disabled){color:var(--t2);background:var(--raised)}
+.foot{display:flex;justify-content:center;gap:4px;margin-top:12px}.foot .lang{margin:0;align-items:center;text-decoration:none;border:1px solid transparent;border-radius:10px;font-family:var(--sans)}
+a.lang:hover{color:var(--t2);background:var(--raised)}a.lang:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 #mBack{margin:0 0 12px}
 .pop{animation:pop .3s var(--ease)}
 @keyframes pop{from{transform:translateY(6px);opacity:0}to{transform:none;opacity:1}}
@@ -172,7 +174,7 @@ select option{color:#000}
   <div class="row" id="mResumeRow" hidden><button id="mResume" class="quiet"></button></div>
   </div>
   <div class="stats" id="stats"></div>
-  <button id="lang" class="lang"></button>
+  <div class="foot"><button id="lang" class="lang"></button><a id="tiktok" class="lang" href="https://www.tiktok.com/@lernflug" target="_blank" rel="noopener">TikTok @lernflug</a></div>
 </div>
 </div>
 
@@ -677,13 +679,15 @@ addEventListener("keydown",e=>{if(e.key==="F11"){e.preventDefault();setFS(!fsOn)
 document.addEventListener("fullscreenchange",()=>{fsOn=!!document.fullscreenElement;fsIcon()});
 if(!NEU&&!document.fullscreenEnabled)$("fsBtn").hidden=true;
 fsIcon();
+// TikTok-Link: in der Desktop-App im Standard-Browser öffnen
+$("tiktok").onclick=e=>{if(NEU){e.preventDefault();try{Neutralino.os.open($("tiktok").href)}catch(_){}}};
 updDest();
 </script>
 <script type="module">
 import * as THREE from "three";
 import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
 import {buildPlane} from "./flugzeuge3d.js?v=6";
-import {playScene} from "./flughafen3d.js?v=1";
+import {playScene} from "./flughafen3d.js?v=2";
 window.SCENE3D=playScene;
 const ROT_Y=0; // Grad: fliegt ein eigenes .glb-Modell rückwärts, hier 180 eintragen
 const F=window.F3,cv=document.getElementById("c3"),R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});
